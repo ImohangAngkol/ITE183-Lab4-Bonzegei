@@ -60,3 +60,9 @@ A successful run prints `PASS join, shared movement, identical state and disconn
 | `ERR_SSL_PROTOCOL_ERROR` | Paste the full address starting with `http://`. The game serves plain HTTP. |
 | Connection times out | Confirm the host is running, both devices share a network, and the address ends in `:8183/`. |
 | WebGL unavailable | Enable hardware acceleration in the browser and restart it. |
+
+## Boost and scoring
+
+Press Space or tap Boost while steering for a 0.3-second burst of speed. The meter recharges in three seconds. Gold sparks mark pickups and the scoreboard ranks pilots by points.
+
+Hold and drag anywhere in the arena for 360-degree steering. Hold Q or E to fly in a continuous left or right curve. Release to brake.

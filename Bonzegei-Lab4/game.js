@@ -52,11 +52,27 @@ for(let i=0;i<420;i++){
 for(let x=0;x<960;x+=40)for(let y=0;y<540;y+=40)
   tri('#7ea2ff',x-1,y,x+1,y,x,y-2,.45)
 const sky=vertices
+const boost=$('#boost'), bursts=[]
+let boostRequest=false
+boost.onclick=()=>{boostRequest=true;boost.blur()}
 let state={players:[],gems:Array.from({length:15},(_,i)=>({x:55+i%5*210,y:80+Math.floor(i/5)*180+30*Math.sin(i)}))}
 let key,color,source,target
 const keys=new Set(), sprites=new Map()
+let lastDraw=0
 function draw(t){
+  const dt=Math.min(100,t-lastDraw)
+  lastDraw=t
   vertices=sky.slice()
+  for(let i=bursts.length-1;i>=0;i--){
+    const {x,y,start}=bursts[i],age=(t-start)/480
+    if(age>=1){bursts.splice(i,1);continue}
+    for(let j=0;j<16;j++){
+      const a=j*Math.PI/8,r=12+(55+j%3*12)*age
+      const u=Math.cos(a),v=Math.sin(a)
+      tri(j%2?'#fff8bf':'#ffbc39',x+r*u,y+r*v,
+        x+(r-10)*u+2*v,y+(r-10)*v-2*u,x+(r-10)*u-2*v,y+(r-10)*v+2*u,1-age)
+    }
+  }
   state.gems.forEach(({x,y},i)=>{
     const h=12+2*Math.sin(t*.004+i)
     disk(x,y,h*1.9,'#ffbe36',.06)
@@ -69,12 +85,23 @@ function draw(t){
   for(const p of state.players){
     const s=sprites.get(p.color)
     const dx=p.x-s.x,dy=p.y-s.y
-    if(Math.hypot(dx,dy)>1) s.angle=Math.atan2(dy,dx)
-    s.x+=dx*.5;s.y+=dy*.5
+    if(Math.hypot(dx,dy)>.3)s.heading=Math.atan2(dy,dx)
+    const delta=s.heading-s.angle
+    s.angle+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt/48))
+    const follow=1-Math.exp(-dt/34)
+    s.x+=dx*follow;s.y+=dy*follow
     const {x,y,angle}=s,c=p.color
+    const fast=p.cooldown>2700
+    if(Math.hypot(dx,dy)>1)s.trail.push({x,y,t,fast})
+    s.trail=s.trail.filter(q=>t-q.t<(q.fast?340:160))
+    for(const q of s.trail){
+      const fade=1-(t-q.t)/(q.fast?340:160)
+      disk(q.x,q.y,(q.fast?10:5)*fade,c,.32*fade)
+    }
     const pt=(u,v)=>[x+u*Math.cos(angle)-v*Math.sin(angle),y+u*Math.sin(angle)+v*Math.cos(angle)]
     disk(x,y,26,c,.1)
     disk(x,y,19,c,.15)
+    if(fast)tri('#ffffff',...pt(-8,-5),...pt(-8,5),...pt(-44,0),.95)
     tri(c,...pt(-7,-5),...pt(-7,5),...pt(-20-4*Math.sin(t*.03),0),.7)
     tri(c,...pt(19,0),...pt(-14,-13),...pt(-7,0))
     tri(c,...pt(19,0),...pt(-14,13),...pt(-7,0),.75)
@@ -98,7 +125,13 @@ form.onsubmit=e=>{
   source.onerror=()=>{key=null;message('Reconnecting...')}
   source.onmessage=e=>{
     state=JSON.parse(e.data)
-    message(state.winner?state.winner+' wins! Next round in a moment...':'')
+    const me=state.players.find(p=>p.color===color)
+    boost.hidden=me?.cooldown==null
+    if(!boost.hidden){
+      boost.style.setProperty('--fill',(100-me.cooldown/30)+'%')
+      boost.textContent=me.cooldown?'BOOST '+(Math.ceil(me.cooldown/100)/10).toFixed(1)+'s':'⚡ BOOST'
+    }
+    message(state.winner?state.winner+' wins! Next round in '+state.countdown+'s':'')
     const id=JSON.stringify(state.players.map(p=>[p.name,p.color,p.score,color]))
     if(id===last)return
     last=id
@@ -107,13 +140,16 @@ form.onsubmit=e=>{
     for(const [c,s] of sprites)if(!state.players.some(p=>p.color===c)){
       s.label.remove();sprites.delete(c)
     }
-    for(const p of state.players){
+    for(const p of [...state.players].sort((a,b)=>b.score-a.score)){
       if(!sprites.has(p.color)){
         const label=document.createElement('span')
         $('#labels').append(label)
-        sprites.set(p.color,{...p,label,angle:0})
+        sprites.set(p.color,{...p,label,angle:0,heading:0,trail:[]})
       }
-      const label=sprites.get(p.color).label
+      const sprite=sprites.get(p.color)
+      if(p.score>sprite.score)bursts.push({x:p.x,y:p.y,start:performance.now()})
+      sprite.score=p.score
+      const label=sprite.label
       label.style.color=p.color
       label.textContent=p.name+(color===p.color?' (you)':'')
       const score=label.cloneNode(true)
@@ -130,10 +166,11 @@ function steer(e){
 }
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);steer(e)}
 canvas.onpointermove=e=>{if(e.buttons)steer(e)}
-window.onpointerup=window.onpointercancel=()=>target=null
-window.onblur=()=>{keys.clear();target=null}
+canvas.onlostpointercapture=()=>target=null
+window.onblur=()=>{keys.clear();target=null;boostRequest=false}
 window.onkeydown=e=>{
   if(!key)return
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)boostRequest=true;return}
   if(e.key.startsWith('Arrow'))e.preventDefault()
   keys.add(e.key.toLowerCase())
 }
@@ -144,12 +181,14 @@ setInterval(async()=>{
   if(!key||busy)return
   let x=down('d','arrowright')-down('a','arrowleft'),y=down('s','arrowdown')-down('w','arrowup')
   const me=state.players.find(p=>p.color===color)
-  if(target&&me){
-    const direction=d=>Math.abs(d)<12?0:Math.sign(d)
-    x=direction(target[0]-me.x);y=direction(target[1]-me.y)
-  }
-  const path='/move?x='+x+'&y='+y
-  if(path===previous&&(!(x||y)||Date.now()-sent<150))return
+  const turn=Number(keys.has('e'))-Number(keys.has('q'))
+  const moving=target&&me?Math.hypot(target[0]-me.x,target[1]-me.y)>3:x||y||turn
+  const dash=boostRequest && moving && me?.cooldown===0 && !state.winner
+  boostRequest=false
+  const input=target?'aim=1&x='+Math.round(target[0])+'&y='+Math.round(target[1])
+    :'x='+x+'&y='+y+'&turn='+turn
+  const path='/move?'+input+(dash?'&boost=1':'')
+  if(path===previous&&(!(target||x||y||turn)||Date.now()-sent<150))return
   busy=true
   try{
     await fetch(path,{method:'POST',headers:{'x-player':key}})

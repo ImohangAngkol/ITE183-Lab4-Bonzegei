@@ -14,6 +14,10 @@ form,#notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);p
 h2{margin:0;font-size:26px}input,button{font:inherit;padding:12px;border:0;border-radius:8px;width:100%}input{background:#222d49;color:white}button{background:#65ffda;color:#06192a;font-weight:bold;cursor:pointer}
 footer{color:#aab6d2;margin-top:18px;font-size:14px}[hidden]{display:none}
 @media(max-width:600px){form{gap:5px}input,button{padding:7px}h2{font-size:18px}}
+#boost{width:155px;padding:9px;font:bold 13px monospace;background:linear-gradient(90deg,#65ffda var(--fill,100%),#7384a7 0);touch-action:manipulation}
+#scores{gap:8px;padding:8px 0}
+#scores span{padding:6px 10px;background:#111a33;border-radius:6px;border-bottom:2px solid;font:bold 14px monospace}
+#notice{font-weight:bold;pointer-events:none}
 </style>
 <main>
 <header><div><small>CRYSTAL RUSH</small><h1>BONZEGEI</h1></div><b id="statusText">● LOBBY</b></header>
@@ -23,6 +27,6 @@ footer{color:#aab6d2;margin-top:18px;font-size:14px}[hidden]{display:none}
 <form><h2>Enter the arena</h2><input maxlength="16" placeholder="Pilot name" aria-label="Pilot name" required autocomplete="off"><button>Join game →</button></form>
 <div id="notice" hidden></div>
 </div>
-<footer><span>Move with <b>WASD</b> or <b>arrow keys</b> · Hold anywhere to steer</span><span>◆ First to 10 wins</span></footer>
+<footer><span><b>WASD</b> / arrows · <b>Q/E</b> curve left/right · Hold to steer 360° · <b>Space</b> or tap Boost while moving</span><button hidden id="boost">⚡ BOOST</button><span>◆ First to 10 wins</span></footer>
 </main>
 <script src="game.js"></script>

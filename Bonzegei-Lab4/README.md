@@ -11,3 +11,6 @@ game.js renders triangles with WebGL shaders each animation frame. Players send 
 With an empty running server, run node test.js in another terminal to check two clients joining, moving, receiving identical state and disconnecting.
 
 Record all members playing together. Arrange a stand-in for anyone unavailable as allowed by the lab. Show both screens updating, a pickup, a win and the next round. Submit the GitHub repository URL and recording link in the two MOLE fields.
+Press Space or tap Boost while moving for a 0.3-second burst. Boost recharges in three seconds.
+
+Hold and drag anywhere in the arena for 360-degree steering. Hold Q or E to fly in a continuous left or right curve. Release to brake.
