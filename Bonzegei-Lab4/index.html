@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonzegei | Crystal Rush</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2042,#080b16 75%);min-height:100vh;color:white;font:16px system-ui}main{width:min(95vw,1060px);margin:auto;padding:4vh 0}
+header,footer,#scores,form{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:bold italic clamp(26px,5vw,46px) Arial;letter-spacing:-2px;margin:0}b,small{color:#62ffde}small{letter-spacing:3px;font-weight:bold}
+#arena{position:relative;border:1px solid #475783;border-radius:18px;overflow:hidden;touch-action:none;background:#101530}
+canvas,#labels{display:block;width:100%}#labels{position:absolute;inset:0;pointer-events:none}
+#labels span{position:absolute;transform:translate(-50%,-100%);font:bold clamp(9px,1.3vw,14px) monospace;white-space:pre;text-shadow:0 1px 4px black}
+#scores{min-height:60px;justify-content:flex-start;color:#bdc6e0}
+form,#notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:clamp(12px,3vw,32px);width:min(90%,370px);background:#10162afa;border:1px solid #56618b;border-radius:16px;box-shadow:0 12px 80px #030419;text-align:center;justify-content:center}
+h2{margin:0;font-size:26px}input,button{font:inherit;padding:12px;border:0;border-radius:8px;width:100%}input{background:#222d49;color:white}button{background:#65ffda;color:#06192a;font-weight:bold;cursor:pointer}
+footer{color:#aab6d2;margin-top:18px;font-size:14px}[hidden]{display:none}
+@media(max-width:600px){form{gap:5px}input,button{padding:7px}h2{font-size:18px}}
+</style>
+<main>
+<header><div><small>CRYSTAL RUSH</small><h1>BONZEGEI</h1></div><b id="statusText">● LOBBY</b></header>
+<div id="scores">Collect 10 gold crystals to win the round.</div>
+<div id="arena">
+<canvas width="1440" height="810"></canvas><div id="labels"></div>
+<form><h2>Enter the arena</h2><input maxlength="16" placeholder="Pilot name" aria-label="Pilot name" required autocomplete="off"><button>Join game →</button></form>
+<div id="notice" hidden></div>
+</div>
+<footer><span>Move with <b>WASD</b> or <b>arrow keys</b> · Hold anywhere to steer</span><span>◆ First to 10 wins</span></footer>
+</main>
+<script src="game.js"></script>
