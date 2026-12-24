@@ -2,48 +2,85 @@
 
 **ITE183 Lab 4 · In-Browser Graphics & Multiplayer Loop**
 
-Up to eight pilots compete in a 1440 × 810 WebGL arena. New pilots join the smaller team. Cyan defends the left base and Rose defends the right. The first team to capture three flags wins. A new round begins five seconds later.
+Cyan launches from the left, Rose from the right. Up to eight pilots compete in a 1440 × 810 WebGL arena. Steal the opposing flag, dodge incoming fire, and bring it back to your base. **The first team to three captures wins.**
 
-## Start playing
+![Cyan firing across the center lane toward Rose, with both flags at home](arena-check.png)
 
-The host needs Node.js 22 or newer. No package installation is required.
+## Start a match
 
-- On Windows, double-click Start.cmd in the Bonzegei-Lab4 folder.
-- From the repository root, run `node Bonzegei-Lab4/server.js`. If you are already inside the game folder, run `node server.js`.
-- Keep the host terminal open. Visit [the local game](http://localhost:8183/), enter a name and join. Open a second window to try both teams.
-- Other players on the same trusted network can use the LAN link printed by the host for the correct adapter. For Radmin VPN, join the same network and use `http://<host-radmin-ip>:8183/`. The game uses HTTP and has no login system. Only the host runs Node.js.
+Only the host needs [Node.js](https://nodejs.org/) 22 or newer. Everyone needs a WebGL-enabled browser. There are no packages to install.
 
-## Score and defend
+1. On Windows, double-click [Start.cmd](Bonzegei-Lab4/Start.cmd). Alternatively, run the following command from the repository root.
 
-Fly over the opposing flag to take it. Bring it inside your team's base ring while your own flag is home. A carrier who gets tagged or disconnects drops the flag. Touch your dropped flag to return it, or protect it for 10 seconds until it returns automatically. Attackers can pick it up again before then.
+   ```sh
+   node Bonzegei-Lab4/server.js
+   ```
 
-| Action | Personal points | Team captures |
-| --- | ---: | ---: |
-| Capture the opposing flag | 100 | 1 |
-| Return your dropped flag | 40 | 0 |
-| Tag an opponent with the third hit | 25 | 0 |
+2. Keep the terminal open and visit [http://localhost:8183/](http://localhost:8183/).
+3. Enter a call sign and select **Join a team**. The server assigns new pilots to the smaller team, with Cyan taking the first pilot.
 
-Personal points rank pilots on the scoreboard. Only captures count toward the team win. Scores reset each round. Rejoining creates a new pilot.
+Already inside the game folder? Run `node server.js` there. Press Ctrl+C in the host terminal to stop the server.
+
+### Invite classmates
+
+| Playing on | How to join |
+| --- | --- |
+| One laptop | Open the local link in two browser windows. Join with different names and click a window to control its ship. |
+| Same router | Share the LAN link printed for the host's active Wi-Fi or Ethernet adapter. |
+| Radmin VPN | Join the same VPN network. Replace `<host-ip>` in `http://<host-ip>:8183/` with the host's Radmin IPv4 address. |
+
+Use a trusted network. The game uses HTTP and has no login system. Each laptop's `localhost` points to itself, so share the host's network address with other players.
 
 ## Controls
 
-| Input | Action |
+| Action | Keyboard | Mouse or touch |
+| --- | --- | --- |
+| Fly | WASD or arrow keys | Hold and drag to steer through 360° |
+| Curve left or right | Hold Q or E | Drag around the ship |
+| Shoot forward | Hold F | Hold **Fire** |
+| Boost while moving | Space | Tap **Boost** |
+
+Boost lasts 0.3 seconds and recharges in 3 seconds. Six asteroids block both ships and shots. Friendly fire is off.
+
+## Captures and scoring
+
+Fly over the enemy flag to pick it up. Enter your team's base ring **while your own flag is home** to score. If both teams are carrying flags, protect your carrier while a teammate recovers yours.
+
+| Action | Pilot points | Team captures |
+| --- | ---: | ---: |
+| Capture the enemy flag | +100 | +1 |
+| Touch your team's dropped flag to return it | +40 | 0 |
+| Land the third hit on an opponent | +25 | 0 |
+
+The leaderboard ranks pilots by points. Only captures decide the winning team. Both scores reset when the next round begins five seconds after a win.
+
+- **Dropped flags** stay where the carrier was tagged or disconnected. Attackers can pick them up again. After 10 seconds, an unattended flag returns home automatically for no points.
+- **Tagged pilots** respawn after 3 seconds with full health. Their shield lasts 1.5 seconds and ends early if they fire or steal a flag.
+- **Rejoining** creates a new pilot with zero personal points.
+
+## How the multiplayer loop works
+
+1. [game.js](Bonzegei-Lab4/game.js) reads keyboard and pointer input and sends controls to `POST /move`.
+2. [match.js](Bonzegei-Lab4/match.js) updates movement, collisions, shots, flags and scores on the host at 30 ticks per second.
+3. [server.js](Bonzegei-Lab4/server.js) broadcasts the same match state to every connected browser through Server-Sent Events on `GET /join`.
+4. Each browser smooths ship movement between updates and renders the arena with WebGL using `requestAnimationFrame`. [index.html](Bonzegei-Lab4/index.html) displays the team scores, pilot rankings and controls.
+
+## Verify the game
+
+Run these commands from the repository root.
+
+| Command | What it checks |
 | --- | --- |
-| WASD or arrows | Move and face that direction |
-| Hold and drag | Steer through 360 degrees toward the pointer |
-| Q / E | Curve left or right |
-| F or Fire | Shoot forward. Hold for repeated fire |
-| Space or Boost | Speed up for 0.3 seconds while moving. Recharges in 3 seconds |
+| `node Bonzegei-Lab4/rules.test.js` | Flag recovery, scoring, combat, cover, respawns and round resets. Runs without a server. |
+| `node Bonzegei-Lab4/test.js` | Two clients join, move, compare their shared state and disconnect. Start the server on port 8183 and close all game tabs first. |
 
-Asteroids block ships and shots. Teammates are immune to friendly fire. Three hits cause a three-second respawn. The spawn shield lasts 1.5 seconds or until you fire or steal a flag.
+For a quick visual demo, join from two windows. Fly Cyan straight across the center lane, pick up the Rose flag and return to the left ring. Both windows should show **Cyan 1–0 Rose** and **100 points** for the Cyan pilot.
 
-## Game loop and tests
+## Troubleshooting
 
-The browser draws ships, flags, trails and projectiles with WebGL on each animation frame. It sends controls via HTTP POST. The Node.js server runs match.js at 30 ticks per second and broadcasts shared state using Server-Sent Events.
-
-Run these commands from the game folder.
-
-- `node rules.test.js` checks scoring, flag recovery, combat, collision, respawn and round resets without a server.
-- `node test.js` checks two clients joining, moving, receiving the same game state and disconnecting. Run it with an empty server on port 8183.
-
-If the port is already in use, check the local game link before starting another server. If the browser reports an SSL error, enter the full HTTP address. Refresh all game tabs after updating the server.
+| Symptom | What to try |
+| --- | --- |
+| `EADDRINUSE` | Check the local game link. A server may already be running on port 8183. |
+| `ERR_SSL_PROTOCOL_ERROR` | Paste the complete address starting with `http://` and ending in `:8183/`. |
+| A classmate's connection times out | Confirm both laptops share the same LAN or VPN and double-check the host address and port. |
+| An older game version appears | Restart the host server after updating the files, then press Ctrl+F5 in each browser. |
