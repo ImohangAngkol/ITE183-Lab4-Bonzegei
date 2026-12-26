@@ -1,4 +1,12 @@
 {
+  "name": "bonzegei",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "host": "node server/host-online.js",
+    "test": "node tests/rules.test.js",
+    "test:server": "node tests/server.test.js"
+  },
   "dependencies": {
     "ws": "8.23.4"
   }

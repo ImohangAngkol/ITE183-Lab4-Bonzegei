@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bonzegei | Capture the Flag</title>
+  <link rel="stylesheet" href="styles.css" />
+  <main>
+    <header>
+      <div>
+        <small>CAPTURE THE FLAG</small>
+        <h1>BONZEGEI</h1>
+      </div>
+      <b id="statusText">LOBBY</b>
+    </header>
+    <div class="bar">
+      <div class="team">CYAN <span id="f0">HOME</span><strong id="s0">0</strong></div>
+      <small>FIRST TO 3</small>
+      <div class="team">ROSE <span id="f1">HOME</span><strong id="s1">0</strong></div>
+    </div>
+    <div id="arena">
+      <canvas width="1728" height="972"></canvas>
+      <div id="labels"></div>
+      <div id="event"></div>
+      <form>
+        <h2>Choose your call sign</h2>
+        <p>Steal the enemy flag and bring it back while your own flag is home.</p>
+        <input
+          maxlength="16"
+          placeholder="Pilot name"
+          aria-label="Pilot name"
+          required
+          autocomplete="off"
+        /><button>Join a team →</button>
+      </form>
+      <div id="notice" hidden></div>
+    </div>
+    <footer>
+      <div>
+        <div id="hint">Capture +100 · Return +40 · Tag +25</div>
+        WASD / arrows or drag to steer · Q/E turn · F fires forward · Space boosts
+      </div>
+      <div class="actions" hidden>
+        <button id="fire">F · FIRE</button><button id="boost">SPACE · BOOST</button>
+      </div>
+    </footer>
+    <section id="voice" aria-label="Voice chat" hidden>
+      <small>VOICE</small>
+      <button id="teamVoice" aria-pressed="true">Team</button>
+      <button id="allVoice" aria-pressed="false">All</button>
+      <button id="mic">Enable mic</button>
+      <button id="talk" hidden>Hold V to talk</button>
+      <span id="voiceStatus" role="status">Mic off · Team only</span>
+      <button id="resumeAudio" hidden>Play audio</button>
+      <div id="listeners"></div>
+    </section>
+    <table hidden>
+      <thead>
+        <tr>
+          <th>Pilot</th>
+          <th>Captures</th>
+          <th>Returns</th>
+          <th>Tags</th>
+          <th>Points</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p>
+      Three hits to tag a pilot. Fly over your dropped flag to return it. Asteroids block shots and
+      ships.
+    </p>
+  </main>
+  <script src="voice.js"></script>
+  <script src="game.js"></script>
+</html>
