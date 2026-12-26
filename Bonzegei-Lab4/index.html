@@ -31,6 +31,17 @@ footer{color:#c8d2eb;margin:12px 0;font-size:14px}
 table{width:100%;text-align:right;border-collapse:collapse;background:#10182d;font:14px monospace}
 td,th{padding:9px;border-bottom:1px solid #223152}th{color:#a5b5d3;font-size:12px}td:first-child,th:first-child{text-align:left}
 @media(max-width:690px){form{gap:5px}input,button{padding:7px}h2{font-size:18px}.team{font-size:12px;padding:4px;gap:4px}.bar{gap:4px}.team span{display:none}small{font-size:10px}.bar small{letter-spacing:0}td,th{padding:5px;font-size:11px}form p{display:none}#event{font-size:10px}}
+
+#voice{border:1px solid #33425e;background:#10182d;border-radius:10px;padding:10px 14px;margin:10px 0;color:#cfdbf2;font-size:13px}
+#voice:not([hidden]),#listeners{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#voice button{width:auto;font-size:13px;padding:8px 12px;background:#263754;color:white}
+#voice button[aria-pressed=true],#voice #talk.live{background:#62ffde;color:#071629}
+#voice #talk{background:#ffcd72;color:#071629}
+#voice button:disabled{opacity:.55}
+#voice #mic{border:1px solid #62ffde}
+#listeners:empty{display:none}
+#voice .speaking,#labels .speaking{color:#ffdf80!important;text-shadow:0 0 6px #cd8920}
+#labels .speaking:before{content:'◖))  '}
 </style>
 <main>
 <header><div><small>CAPTURE THE FLAG</small><h1>BONZEGEI</h1></div><b id="statusText">LOBBY</b></header>
@@ -50,7 +61,17 @@ td,th{padding:9px;border-bottom:1px solid #223152}th{color:#a5b5d3;font-size:12p
 WASD / arrows or drag to steer · Q/E turn · F fires forward · Space boosts</div>
 <div class="actions" hidden><button id="fire">F · FIRE</button><button id="boost">SPACE · BOOST</button></div>
 </footer>
+<section id="voice" aria-label="Voice chat" hidden>
+<small>VOICE</small>
+<button id="teamVoice" aria-pressed="true">Team</button>
+<button id="allVoice" aria-pressed="false">All</button>
+<button id="mic">Enable mic</button>
+<button id="talk" hidden>Hold V to talk</button>
+<span id="voiceStatus" role="status">Mic off · Team only</span>
+<button id="resumeAudio" hidden>Play audio</button>
+<div id="listeners"></div>
+</section>
 <table hidden><thead><tr><th>Pilot</th><th>Captures</th><th>Returns</th><th>Tags</th><th>Points</th></tr></thead><tbody></tbody></table>
 <p>Three hits to tag a pilot. Fly over your dropped flag to return it. Asteroids block shots and ships.</p>
-</main><script src="game.js"></script>
+</main><script src="voice.js"></script><script src="game.js"></script>
 </html>

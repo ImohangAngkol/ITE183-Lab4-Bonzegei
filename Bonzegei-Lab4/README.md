@@ -6,9 +6,15 @@ Cyan launches from the left, Rose from the right. Up to eight pilots compete in 
 
 ![Cyan firing across the center lane toward Rose, with both flags at home](../arena-check.png)
 
-## Start a match
+## One-link online match
 
-Only the host needs [Node.js](https://nodejs.org/) 22 or newer. Everyone needs a WebGL-enabled browser. There are no packages to install.
+On Windows, the host needs Node.js 22+, npm and cloudflared in PATH or the local Bonzegei app folder. Run **Host-Online.cmd** in the game folder and keep the window open. This starts a separate online arena. Share the full HTTPS link including the # code only with invited players. Everyone, including the host, joins that same link. Guests need only a browser. Press Ctrl+C in the launcher to stop sharing. Each launch creates a new invite.
+
+Choose **Team** or **All** below the arena, select **Enable mic**, grant microphone access and hold **V** to speak. Two opponents must both choose **All**. The online match uses WebSockets through a Cloudflare Quick Tunnel for gameplay and voice setup. Voice travels between browsers using WebRTC with Cloudflare STUN for address discovery. Peers can learn each other's network addresses. No TURN audio relay is configured, so some networks may block voice. The local launcher instructions below apply only to LAN and Radmin games.
+
+## Start a local match
+
+For gameplay without voice, only the host needs [Node.js](https://nodejs.org/) 22 or newer. Everyone needs a WebGL-enabled browser. There are no packages to install.
 
 1. On Windows, double-click [Start.cmd](Start.cmd). Alternatively, run the following command from the game folder.
 
@@ -30,6 +36,25 @@ Press Ctrl+C in the host terminal to stop the server.
 | Radmin VPN | Join the same VPN network. Replace `<host-ip>` in `http://<host-ip>:8183/` with the host's Radmin IPv4 address. |
 
 Use a trusted network. The game uses HTTP and has no login system. Each laptop's `localhost` points to itself, so share the host's network address with other players.
+
+## Local network voice chat
+
+The host and any guest who wants voice need Node.js 22 or newer. Other players can keep using the ordinary LAN or Radmin link. Use headphones to avoid echo.
+
+1. **Host** — Start one match as above and open [localhost:8183](http://localhost:8183/) on the host laptop.
+2. **Voice guests** — Connect to the same trusted LAN or Radmin VPN. Extract the game ZIP on your laptop. Open **Join-Voice.cmd**, enter only the host's IPv4 address (no prefix or port), and keep the window open. On macOS or Linux, run `node guest.js HOST_IP` from the game folder with the host address in place of HOST_IP.
+3. **Voice guests** — Open [127.0.0.1:8184](http://127.0.0.1:8184/) in Chrome or Edge. Close any previous game tab to avoid joining twice. The guest launcher connects to the host's existing match on port 8183.
+4. **Everyone** — Join the game. Below the arena, choose **Team** (default, same team only) or **All** (both teams). Select **Enable mic** and allow microphone access. Only players who enable voice in the same channel hear each other.
+5. Hold **V** or the talk button while speaking. Release to mute. The speaker marker appears next to a pilot's name when voice activity is detected. Use **Mute** beside a pilot to silence them locally.
+
+Switching channels leaves the previous channel. Select **Enable mic** again to join the new one. **Leave voice** releases the microphone. If two pilots are on opposite teams, both should choose **All** to talk.
+
+### Voice troubleshooting
+
+- Plain HTTP on a remote network address cannot request microphone access. Use the local links above. The guest launcher serves the bundled game files on your own computer and forwards match data and voice signaling to the host.
+- **0/0 connected** means no other pilots are in your voice channel. If the browser blocks playback, select **Play audio**.
+- Audio travels directly between browsers over WebRTC. The game server relays connection information and does not record audio. No external STUN or TURN servers are configured. A VPN or firewall can block direct audio even when gameplay works.
+- Use only trusted peers and networks. The host serves game traffic and signaling over HTTP. Closing the guest launcher disconnects that laptop from the match.
 
 ## Controls
 

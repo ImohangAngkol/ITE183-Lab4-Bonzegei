@@ -3,7 +3,8 @@ const {readFileSync}=require('node:fs')
 const {randomUUID}=require('node:crypto')
 const {Match,bases,rocks,W,H}=require('./match')
 const game=new Match(),clients=new Map()
-const files={'/':'index.html','/game.js':'game.js'}
+const voice=require('./signaling')(clients)
+const files={'/voice.js':'voice.js','/':'index.html','/game.js':'game.js'}
 const port=Number(process.env.PORT)||8183
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost')
@@ -20,9 +21,10 @@ const server=http.createServer((req,res)=>{
     const key=randomUUID()
     clients.set(key,{p,res})
     res.write('event: ready\ndata: '+JSON.stringify({key,id:p.id,bases,rocks,W,H})+'\n\n')
-    res.on('close',()=>{clients.delete(key);game.remove(p,Date.now())})
+    res.on('close',()=>{clients.delete(key);voice.roster();game.remove(p,Date.now())})
     return
   }
+  if(path==='/voice'&&req.method==='POST')return voice.handle(req,res)
   if(path==='/move'&&req.method==='POST'){
     const client=clients.get(req.headers['x-player'])
     if(client)game.input(client.p,url.searchParams,Date.now())

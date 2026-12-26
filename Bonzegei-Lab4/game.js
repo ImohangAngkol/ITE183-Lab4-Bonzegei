@@ -216,10 +216,12 @@ function update(){
 form.onsubmit=e=>{
   e.preventDefault()
   form.hidden=true
-  source=new EventSource('/join?name='+encodeURIComponent($('input').value))
+  source=voiceChat.openMatch?.($('input').value) ?? new EventSource('/join?name='+encodeURIComponent($('input').value))
+  voiceChat.attach(source)
   source.addEventListener('ready',e=>{
     const data=JSON.parse(e.data)
     key=data.key;id=data.id
+    voiceChat.connect(key,id,sprites)
     sky=background(data.bases,data.rocks)
     for(const s of sprites.values())s.label.remove()
     sprites.clear()
@@ -228,7 +230,7 @@ form.onsubmit=e=>{
     previous=''
   })
   source.addEventListener('full',()=>{source.close();message('Arena full. Reload when a spot opens.')})
-  source.onerror=()=>{key=null;message('Reconnecting...')}
+  source.onerror=()=>{voiceChat.disconnect();key=null;message('Reconnecting...')}
   source.onmessage=e=>{state=JSON.parse(e.data);update()}
 }
 function steer(e){
@@ -264,7 +266,8 @@ setInterval(async()=>{
   if(path===previous&&(!(target||x||y||turn||shooting)||Date.now()-sent<150))return
   busy=true
   try{
-    await fetch(path,{method:'POST',headers:{'x-player':key}})
+    if(source.move)source.move(path)
+    else await fetch(path,{method:'POST',headers:{'x-player':key}})
     previous=path;sent=Date.now()
   }catch{previous=''}finally{busy=false}
 },30)
