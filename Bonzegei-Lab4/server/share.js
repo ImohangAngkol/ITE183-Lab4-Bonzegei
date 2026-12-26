@@ -10,6 +10,7 @@ const files = {
   '/': 'index.html',
   '/voice.js': 'voice.js',
   '/styles.css': 'styles.css',
+  '/three.min.js': 'three.min.js',
   '/game.js': 'game.js',
   '/online.js': 'online.js',
 }

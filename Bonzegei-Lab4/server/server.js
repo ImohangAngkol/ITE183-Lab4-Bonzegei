@@ -10,6 +10,7 @@ const files = {
   '/voice.js': 'voice.js',
   '/': 'index.html',
   '/styles.css': 'styles.css',
+  '/three.min.js': 'three.min.js',
   '/game.js': 'game.js',
 }
 const port = Number(process.env.PORT) || 8183

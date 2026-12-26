@@ -2,7 +2,7 @@
 
 **ITE183 Lab 4 · In-Browser Graphics & Multiplayer Loop**
 
-Cyan launches from the left, Rose from the right. Up to eight pilots compete in a 1440 × 810 WebGL arena. Steal the opposing flag, dodge incoming fire, and bring it back to your base. **The first team to three captures wins.**
+Cyan launches from the left, Rose from the right. Up to eight pilots compete in a 1440 × 810 3D Three.js arena. Steal the opposing flag, dodge incoming fire, and bring it back to your base. **The first team to three captures wins.**
 
 ![Cyan firing across the center lane toward Rose, with both flags at home](docs/arena-check.png)
 
@@ -98,7 +98,7 @@ The leaderboard ranks pilots by points. Only captures decide the winning team. B
 1. [game.js](public/game.js) reads keyboard and pointer input and sends controls to `POST /move`.
 2. [match.js](server/match.js) updates movement, collisions, shots, flags and scores on the host at 30 ticks per second.
 3. [server.js](server/server.js) broadcasts the same match state to every connected browser through Server-Sent Events on `GET /join`.
-4. Each browser smooths ship movement between updates and renders the arena with WebGL using `requestAnimationFrame`. [index.html](public/index.html) displays the team scores, pilot rankings and controls.
+4. Each browser smooths ship movement between updates and renders the 3D arena with Three.js (on WebGL) using `requestAnimationFrame`. [index.html](public/index.html) displays the team scores, pilot rankings and controls.
 
 ## Verify the game
 

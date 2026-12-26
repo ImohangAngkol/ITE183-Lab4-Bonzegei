@@ -1,70 +1,23 @@
-// Browser client: WebGL rendering, input and HUD.
+// Browser client: Three.js 3D rendering, input and HUD.
 const $ = (s) => document.querySelector(s)
 const canvas = $('canvas'),
-  gl = canvas.getContext('webgl', { antialias: true })
-const form = $('form'),
+  form = $('form'),
   notice = $('#notice')
 function message(s) {
   notice.hidden = !s
   notice.textContent = s
 }
-if (!gl) {
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+} catch (error) {
   form.hidden = true
   message('WebGL unavailable. Enable hardware acceleration and reload.')
-  throw Error('WebGL unavailable')
+  throw error
 }
-const program = gl.createProgram()
-function shader(type, source) {
-  const s = gl.createShader(type)
-  gl.shaderSource(s, source)
-  gl.compileShader(s)
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s))
-  gl.attachShader(program, s)
-}
-shader(
-  gl.VERTEX_SHADER,
-  'attribute vec2 pos; attribute vec4 tint; varying lowp vec4 c; void main(){c=tint;gl_Position=vec4(pos.x/720.-1.,1.-pos.y/405.,0.,1.);}',
-)
-shader(
-  gl.FRAGMENT_SHADER,
-  'precision mediump float; varying lowp vec4 c; void main(){gl_FragColor=c;}',
-)
-gl.linkProgram(program)
-gl.useProgram(program)
-gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-for (const [name, size, offset] of [
-  ['pos', 2, 0],
-  ['tint', 4, 8],
-]) {
-  const a = gl.getAttribLocation(program, name)
-  gl.enableVertexAttribArray(a)
-  gl.vertexAttribPointer(a, size, gl.FLOAT, false, 24, offset)
-}
-gl.enable(gl.BLEND)
-gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-gl.clearColor(0.035, 0.055, 0.135, 1)
-let vertices = []
-function tri(hex, x, y, u, v, w, z, alpha = 1) {
-  const n = parseInt(hex.slice(1), 16)
-  const c = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, alpha]
-  vertices.push(x, y, ...c, u, v, ...c, w, z, ...c)
-}
-function disk(x, y, r, c, a) {
-  for (let i = 0; i < 32; i++) {
-    const t = (i * Math.PI) / 16,
-      s = ((i + 1) * Math.PI) / 16
-    tri(
-      c,
-      x,
-      y,
-      x + r * Math.cos(t),
-      y + r * Math.sin(t),
-      x + r * Math.cos(s),
-      y + r * Math.sin(s),
-      a,
-    )
-  }
-}
+renderer.setSize(1728, 972, false)
+renderer.shadowMap.enabled = true
+
 const teams = ['CYAN', 'ROSE'],
   colors = ['#53f4e1', '#ff7697']
 const boost = $('#boost'),
@@ -81,115 +34,167 @@ let key,
   trigger = false,
   tap = false
 let state = { players: [], bullets: [], flags: [] }
-function box(x, y, w, h, c, a = 1) {
-  tri(c, x, y, x + w, y, x, y + h, a)
-  tri(c, x + w, y, x + w, y + h, x, y + h, a)
+
+const scene = new THREE.Scene()
+scene.background = new THREE.Color('#090e23')
+const camera = new THREE.PerspectiveCamera(45, 16 / 9, 10, 5000)
+camera.position.set(0, 990, 730)
+camera.lookAt(0, 0, 40)
+const sun = new THREE.DirectionalLight('#ffffff', 2)
+sun.position.set(-300, 800, 300)
+sun.castShadow = true
+sun.shadow.mapSize.set(2048, 2048)
+Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 600, bottom: -600, far: 1600 })
+scene.add(sun, new THREE.HemisphereLight('#bcd0ff', '#1a1030', 1.6))
+
+// The server still works on a flat 1440 x 810 map: map x stays x, map y becomes depth (z).
+const place = (object, x, y, height = 0) => object.position.set(x - 720, height, y - 405)
+const mesh = (geometry, color, options = {}) => {
+  const m = new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ color, flatShading: true, ...options }),
+  )
+  m.castShadow = true
+  return m
 }
-function ring(x, y, r, c, a, width = 2) {
-  for (let i = 0; i < 48; i++) {
-    const t = (i * Math.PI) / 24,
-      u = ((i + 1) * Math.PI) / 24
-    const pt = (d, b) => [x + d * Math.cos(b), y + d * Math.sin(b)]
-    tri(c, ...pt(r, t), ...pt(r, u), ...pt(r - width, t), a)
-    tri(c, ...pt(r - width, t), ...pt(r, u), ...pt(r - width, u), a)
-  }
+const glow = (color) => ({ emissive: color, emissiveIntensity: 0.6 })
+const ball = new THREE.SphereGeometry(1, 12, 8)
+
+function ring(radius, color, thickness = 3) {
+  const m = mesh(new THREE.TorusGeometry(radius, thickness, 8, 64), color, glow(color))
+  m.rotation.x = Math.PI / 2
+  return m
 }
-function background(bases, rocks) {
-  vertices = []
-  colors.forEach((c, i) => {
-    box(i * 720, 0, 720, 810, c, 0.035)
-    for (let j = 1; j <= 6; j++) disk(i * 1440, 405, 100 * j, c, 0.025)
+function makeFlag(color) {
+  const group = new THREE.Group()
+  const pole = mesh(new THREE.CylinderGeometry(2, 2, 70), '#ffffff')
+  pole.position.y = 35
+  const shape = new THREE.Shape()
+  shape.moveTo(0, 0).lineTo(34, -11).lineTo(0, -24)
+  const cloth = mesh(new THREE.ShapeGeometry(shape), color, {
+    ...glow(color),
+    side: THREE.DoubleSide,
   })
-  for (let i = 0; i < 640; i++) {
-    const x = Math.random() * 1440,
-      y = Math.random() * 810,
-      r = Math.random() * 2 + 0.5
-    tri('#cceaff', x - r, y, x + r, y, x, y - r, Math.random() * 0.75 + 0.15)
+  cloth.position.y = 70
+  group.add(pole, cloth)
+  group.cloth = cloth
+  scene.add(group)
+  return group
+}
+function makeShip(color) {
+  const group = new THREE.Group()
+  const body = mesh(new THREE.ConeGeometry(11, 46, 8).rotateZ(-Math.PI / 2), color, glow(color))
+  const wings = mesh(new THREE.CylinderGeometry(22, 22, 4, 3).rotateY(-Math.PI / 2), color)
+  wings.position.x = -6
+  const cockpit = mesh(ball, '#ffffff')
+  cockpit.scale.set(9, 6, 6)
+  cockpit.position.set(2, 8, 0)
+  group.flame = mesh(
+    new THREE.ConeGeometry(6, 20, 8).rotateZ(Math.PI / 2),
+    '#ffedab',
+    glow('#ffb347'),
+  )
+  group.add(body, wings, cockpit, group.flame)
+  group.shield = mesh(ball, color, { transparent: true, opacity: 0.22 })
+  group.shield.scale.setScalar(32)
+  group.pips = [0, 1, 2].map((i) => {
+    const pip = mesh(new THREE.BoxGeometry(9, 4, 4), color, glow(color))
+    pip.position.set((i - 1) * 12, -16, 26)
+    return pip
+  })
+  group.root = new THREE.Group()
+  group.root.add(group, group.shield, ...group.pips)
+  scene.add(group.root)
+  return group
+}
+
+const ships = new Map(),
+  shots = [],
+  flecks = []
+const flags = colors.map(makeFlag)
+const drops = colors.map(() => ring(34, '#ffd36c'))
+scene.add(...drops)
+let world
+
+function build(bases, rocks) {
+  if (world) {
+    scene.remove(world)
+    world.traverse((o) => o.geometry?.dispose())
   }
-  for (let i = 0; i < 1440; i += 60) box(i, 0, 1, 810, '#a6baff', 0.055)
-  for (let i = 0; i < 810; i += 60) box(0, i + 15, 1440, 1, '#a6baff', 0.055)
-  for (let i = 0; i < 810; i += 28) box(719, i, 2, 15, '#a6baff', 0.38)
-  ring(720, 405, 110, '#a6baff', 0.24)
+  for (const s of ships.values()) scene.remove(s.root)
+  ships.clear()
+  world = new THREE.Group()
+  colors.forEach((c, team) => {
+    const half = mesh(new THREE.BoxGeometry(720, 20, 810), team ? '#2a1630' : '#0f2a3c')
+    place(half, 360 + team * 720, 405, -35)
+    half.receiveShadow = true
+    world.add(half)
+  })
+  const grid = new THREE.GridHelper(1440, 24, '#45547e', '#2a355c')
+  grid.scale.z = 810 / 1440
+  grid.position.y = -24
+  world.add(grid)
   bases.forEach(({ x, y }, team) => {
-    const c = colors[team]
-    disk(x, y, 65, c, 0.15)
-    ring(x, y, 65, c, 0.95, 4)
-    ring(x, y, 78, c, 0.32)
-    ring(x, y, 43, c, 0.3)
-    for (const side of [-1, 1]) {
-      const s = team ? -1 : 1
-      for (let j = 0; j < 3; j++) {
-        const a = x + s * (100 + j * 23)
-        tri(c, a, y + side * 13, a + s * 14, y, a + s * 6, y, 0.6)
-      }
+    for (const r of [65, 78]) {
+      const m = ring(r, colors[team])
+      place(m, x, y, -20)
+      world.add(m)
     }
   })
   for (const { x, y, r } of rocks) {
-    disk(x, y, r + 6, '#06091a', 0.58)
-    disk(x, y, r, '#7781ab', 1)
-    disk(x, y + 2, r - 3, '#39456c', 1)
-    for (let i = 0; i < 9; i++) {
-      const a = (i * Math.PI * 2) / 9,
-        b = a + 0.7
-      tri(
-        i % 2 ? '#515e85' : '#293253',
-        x - 11,
-        y - 8,
-        x + (r - 4) * Math.cos(a),
-        y + (r - 4) * Math.sin(a),
-        x + (r - 4) * Math.cos(b),
-        y + (r - 4) * Math.sin(b),
-        0.8,
-      )
-    }
-    for (const [dx, dy, size] of [
-      [-0.32, -0.3, 0.24],
-      [0.35, 0.17, 0.18],
-      [-0.21, 0.47, 0.11],
-    ]) {
-      disk(x + dx * r, y + dy * r, size * r, '#818bb3', 0.5)
-      disk(x + dx * r, y + dy * r - 2, size * r, '#202a49', 0.9)
-    }
+    const rock = mesh(new THREE.IcosahedronGeometry(r, 1), '#66719f')
+    place(rock, x, y)
+    rock.rotation.set(x, y, r)
+    world.add(rock)
   }
-  return vertices
+  const points = []
+  for (let i = 0; i < 900; i++)
+    points.push(
+      (Math.random() - 0.5) * 3200,
+      -150 - Math.random() * 500,
+      (Math.random() - 0.5) * 2200,
+    )
+  const stars = new THREE.BufferGeometry()
+  stars.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  world.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: '#cceaff', size: 3 })))
+  scene.add(world)
 }
-let sky = background(
+build(
   [
     { x: 98, y: 405 },
     { x: 1342, y: 405 },
   ],
   [],
 )
-function flag(x, y, c, t) {
-  disk(x, y, 27, c, 0.12)
-  box(x - 9, y - 27, 4, 43, '#ffffff')
-  const wave = Math.sin(t / 150) * 3
-  tri(c, x - 5, y - 27, x + 24, y - 27 + wave, x - 5, y - 6)
-  tri(c, x - 5, y - 6, x + 12, y - 17 + wave, x + 24, y - 6 + wave)
-  disk(x - 7, y - 29, 4, '#fff6c3', 1)
+
+// Reuses small meshes for shots and sparks instead of creating new ones every frame.
+function dot(pool, i, color, x, y, size) {
+  if (!pool[i]) scene.add((pool[i] = mesh(ball, color, glow(color))))
+  const m = pool[i]
+  m.material.color.set(color)
+  m.material.emissive.set(color)
+  m.scale.setScalar(size)
+  place(m, x, y)
+  m.visible = true
 }
+
 function draw(t) {
   const dt = Math.min(100, t - lastDraw)
   lastDraw = t
-  vertices = sky.slice()
-  for (const f of state.flags)
-    if (!f.carrier) {
-      flag(f.x, f.y, colors[f.team], t)
-      if (f.drop) ring(f.x, f.y, 32 + 6 * Math.sin(t / 125), '#ffd36c', 0.95)
-    }
-  for (const b of state.bullets) {
-    disk(b.x, b.y, 11, colors[b.team], 0.3)
-    tri(
-      colors[b.team],
-      b.x - b.vx,
-      b.y - b.vy,
-      b.x + b.vy * 0.2,
-      b.y - b.vx * 0.2,
-      b.x - b.vy * 0.2,
-      b.y + b.vx * 0.2,
-    )
-    disk(b.x, b.y, 4, '#fffade', 1)
-  }
+  flags.forEach((model, team) => {
+    const f = state.flags[team]
+    model.visible = Boolean(f)
+    drops[team].visible = Boolean(f?.drop)
+    if (!f) return
+    const carrier = f.carrier && sprites.get(f.carrier)
+    place(model, carrier ? carrier.x : f.x, carrier ? carrier.y : f.y, carrier ? 10 : -25)
+    model.cloth.rotation.y = Math.sin(t / 200) * 0.35
+    if (f.drop) place(drops[team], f.x, f.y, -18)
+  })
+
+  for (const m of [...shots, ...flecks]) m.visible = false
+  state.bullets.forEach((b, i) => dot(shots, i, colors[b.team], b.x, b.y, 7))
+  let used = 0
   for (let i = sparks.length - 1; i >= 0; i--) {
     const { x, y, start, c } = sparks[i],
       age = (t - start) / 430
@@ -197,63 +202,49 @@ function draw(t) {
       sparks.splice(i, 1)
       continue
     }
-    for (let j = 0; j < 16; j++) {
-      const a = (j * Math.PI) / 8,
-        r = 15 + (42 + (j % 3) * 12) * age,
-        u = Math.cos(a),
-        v = Math.sin(a)
-      tri(
+    for (let j = 0; j < 12; j++) {
+      const a = (j * Math.PI) / 6,
+        r = 15 + 55 * age
+      dot(
+        flecks,
+        used++,
         j % 2 ? '#ffedab' : c,
-        x + r * u,
-        y + r * v,
-        x + (r - 12) * u + 3 * v,
-        y + (r - 12) * v - 3 * u,
-        x + (r - 12) * u - 3 * v,
-        y + (r - 12) * v + 3 * u,
-        1 - age,
+        x + r * Math.cos(a),
+        y + r * Math.sin(a),
+        6 * (1 - age),
       )
     }
   }
+
+  for (const [pid, ship] of ships)
+    if (!state.players.some((p) => p.id === pid)) {
+      scene.remove(ship.root)
+      ships.delete(pid)
+    }
   for (const p of state.players) {
     const s = sprites.get(p.id)
-    if (!s || !p.hp) continue
+    if (!s) continue
+    if (!ships.has(p.id)) ships.set(p.id, makeShip(colors[p.team]))
+    const ship = ships.get(p.id)
+    ship.root.visible = Boolean(p.hp)
+    if (!p.hp) continue
     const delta = p.angle - s.angle
     s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt / 45))
     const follow = 1 - Math.exp(-dt / 32)
-    const dx = p.x - s.x,
-      dy = p.y - s.y
-    s.x += dx * follow
-    s.y += dy * follow
-    const { x, y, angle } = s,
-      c = colors[p.team],
-      fast = p.cooldown > 2700
-    if (Math.hypot(dx, dy) > 1) s.trail.push({ x, y, t, fast })
-    s.trail = s.trail.filter((q) => t - q.t < (q.fast ? 320 : 140))
-    for (const q of s.trail) {
-      const fade = 1 - (t - q.t) / (q.fast ? 320 : 140)
-      disk(q.x, q.y, (q.fast ? 10 : 5) * fade, c, 0.3 * fade)
-    }
-    const pt = (u, v) => [
-      x + u * Math.cos(angle) - v * Math.sin(angle),
-      y + u * Math.sin(angle) + v * Math.cos(angle),
-    ]
-    disk(x, y, 26, c, 0.15)
-    if (p.shield) ring(x, y, 29, c, 0.8)
-    if (p.id === id) ring(x, y, 24, '#ffffff', 0.65)
-    tri(fast ? '#ffffff' : c, ...pt(-8, -5), ...pt(-8, 5), ...pt(fast ? -45 : -22, 0), 0.8)
-    tri(c, ...pt(21, 0), ...pt(-15, -14), ...pt(-7, 0))
-    tri(c, ...pt(21, 0), ...pt(-15, 14), ...pt(-7, 0), 0.75)
-    tri('#ffffff', ...pt(14, 0), ...pt(-6, -5), ...pt(-6, 5))
-    for (let j = 0; j < 3; j++)
-      box(x - 17 + j * 12, y > 774 ? y - 27 : y + 25, 10, 4, j < p.hp ? c : '#45516a')
-    if (state.flags[1 - p.team].carrier === p.id)
-      flag(x > 1380 ? x - 35 : x + 30, y < 60 ? y + 30 : y - 10, colors[1 - p.team], t)
-    s.label.style.left = Math.max(7, Math.min(93, x / 14.4)) + '%'
-    s.label.style.top = Math.max(4, (y - 29) / 8.1) + '%'
+    s.x += (p.x - s.x) * follow
+    s.y += (p.y - s.y) * follow
+    place(ship.root, s.x, s.y)
+    ship.rotation.y = -s.angle
+    const fast = p.cooldown > 2700
+    ship.flame.scale.x = fast ? 2.5 : 1
+    ship.flame.position.x = fast ? -48 : -32
+    ship.shield.visible = p.shield
+    ship.pips.forEach((pip, j) => (pip.visible = j < p.hp))
+    const at = new THREE.Vector3(s.x - 720, 38, s.y - 405).project(camera)
+    s.label.style.left = Math.max(7, Math.min(93, (at.x + 1) * 50)) + '%'
+    s.label.style.top = Math.max(4, (1 - at.y) * 50) + '%'
   }
-  gl.clear(gl.COLOR_BUFFER_BIT)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW)
-  gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 6)
+  renderer.render(scene, camera)
   requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
@@ -345,7 +336,7 @@ form.onsubmit = (e) => {
     key = data.key
     id = data.id
     voiceChat.connect(key, id, sprites)
-    sky = background(data.bases, data.rocks)
+    build(data.bases, data.rocks)
     for (const s of sprites.values()) s.label.remove()
     sprites.clear()
     state = { players: [], bullets: [], flags: [] }
@@ -366,9 +357,17 @@ form.onsubmit = (e) => {
     update()
   }
 }
+const ray = new THREE.Raycaster()
+const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
 function steer(e) {
   const r = canvas.getBoundingClientRect()
-  target = [((e.clientX - r.left) * 1440) / r.width, ((e.clientY - r.top) * 810) / r.height]
+  const mouse = new THREE.Vector2(
+    ((e.clientX - r.left) / r.width) * 2 - 1,
+    1 - ((e.clientY - r.top) / r.height) * 2,
+  )
+  ray.setFromCamera(mouse, camera)
+  const hit = ray.ray.intersectPlane(ground, new THREE.Vector3())
+  if (hit) target = [hit.x + 720, hit.z + 405]
 }
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)

@@ -11,6 +11,7 @@ if (!isIPv4(host) || !/^(26\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h
 const files = {
   '/': 'index.html',
   '/styles.css': 'styles.css',
+  '/three.min.js': 'three.min.js',
   '/game.js': 'game.js',
   '/voice.js': 'voice.js',
 }
