@@ -103,7 +103,15 @@ class Match {
     p.forward = clamp(q.get('forward'), -1, 1)
     p.strafe = clamp(q.get('strafe'), -1, 1)
     if (q.has('yaw')) p.angle = clamp(q.get('yaw'), -7, 7)
-    if (q.has('pitch')) p.pitch = clamp(q.get('pitch'), -1.2, 1.2)
+    if (q.has('pitch')) p.pitch = clamp(q.get('pitch'), -3.2, 3.2)
+    const roll = Math.sign(Number(q.get('roll')) || 0)
+    if (roll && now >= (p.rollReady || 0)) {
+      p.rollReady = now + 1200
+      p.rolls = (p.rolls || 0) + 1
+      p.rollDir = roll
+      p.vx -= Math.sin(p.angle) * roll * 60
+      p.vy += Math.cos(p.angle) * roll * 60
+    }
     p.fire = q.has('fire')
     if (p.fire && now >= p.shot) p.pending = true
     p.until = now + 500
@@ -121,7 +129,7 @@ class Match {
       dy = f * sin * flat + s * cos,
       dz = f * up
     const d = Math.hypot(dx, dy, dz)
-    const pace = p.ready - now > 2700 ? 24 : 15
+    const pace = p.ready - now > 1800 ? 24 : 15
     const scale = d > 0.01 ? pace / d : 0
     const blend = scale ? 0.12 : 0.045 // keep in step with predict() in the client
     for (const [v, axis, want] of [
@@ -261,6 +269,8 @@ class Match {
       points: p.points,
       kills: p.kills,
       hits: p.hits,
+      rolls: p.rolls || 0,
+      rollDir: p.rollDir || 1,
       returns: p.returns,
       captures: p.captures,
       shield: p.shield > now,

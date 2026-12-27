@@ -240,7 +240,7 @@ function drawMap() {
     const [x, y] = at(p)
     pen.save()
     pen.translate(x, y)
-    pen.rotate(p.id === id ? yaw : p.angle)
+    pen.rotate((p.id === id ? yaw : p.angle) + (Math.cos(p.pitch) < 0 ? Math.PI : 0))
     pen.fillStyle = p.id === id ? '#ffffff' : colors[p.team]
     pen.beginPath()
     pen.moveTo(9, 0)
@@ -316,7 +316,7 @@ function draw(t) {
         limit = dt * 0.006
       const step = Math.max(-limit, Math.min(limit, turn(wantYaw - yaw) * ease))
       yaw = turn(yaw + step)
-      pitch += (wantPitch - pitch) * ease
+      pitch = turn(pitch + turn(wantPitch - pitch) * ease)
       const strafe = down('d', 'arrowright') - down('a', 'arrowleft')
       bank += (Math.max(-1, Math.min(1, (step / dt) * 450 + strafe * 0.45)) - bank) * ease
     }
@@ -333,13 +333,17 @@ function draw(t) {
     const delta = p.angle - s.angle
     s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * follow
     place(ship.root, s.x, s.y, s.z)
-    ship.rotation.set(mine ? bank : 0, -(mine ? yaw : s.angle), mine ? pitch : p.pitch)
+    ship.rotation.set(
+      (mine ? bank : 0) + rollAngle(ship, p, mine),
+      -(mine ? yaw : s.angle),
+      mine ? pitch : p.pitch,
+    )
     if (!ship.glow) {
       ship.add((ship.glow = glowSprite(colors[p.team], 40)))
       ship.glow.position.x = -30
     }
-    ship.glow.scale.setScalar((p.cooldown > 2700 ? 85 : 40) + Math.random() * 8)
-    const fast = p.cooldown > 2700
+    ship.glow.scale.setScalar((p.cooldown > 1800 ? 85 : 40) + Math.random() * 8)
+    const fast = p.cooldown > 1800
     ship.flame.scale.x = fast ? 2.5 : 1
     ship.flame.position.x = fast ? -48 : -32
     ship.shield.visible = p.shield
@@ -349,10 +353,12 @@ function draw(t) {
       const back = forward(wantYaw, wantPitch).multiplyScalar(-150 - (mineAt?.speed || 0) * 3)
       const above = forward(wantYaw, wantPitch + Math.PI / 2).multiplyScalar(62)
       camera.position.copy(ship.root.position).add(back).add(above)
+      camera.up.copy(forward(wantYaw, wantPitch + Math.PI / 2))
       camera.lookAt(look.multiplyScalar(500).add(ship.root.position))
       camera.position.x += (Math.random() - 0.5) * shake
       camera.position.y += (Math.random() - 0.5) * shake
-      camera.fov += ((p.cooldown > 2700 ? 76 : 60) - camera.fov) * (1 - Math.exp(-dt / 120))
+      const fovTarget = p.cooldown > 1800 ? 102 : 60 + (mineAt?.speed || 0) * 0.3
+      camera.fov += (fovTarget - camera.fov) * (1 - Math.exp(-dt / 140))
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
       const nose = forward(yaw, pitch).multiplyScalar(500).add(ship.root.position).project(camera)
@@ -371,8 +377,7 @@ function draw(t) {
   }
   shake *= Math.exp(-dt / 100)
   lead.hidden = !aiming
-  dust.position.copy(camera.position)
-  dust.rotation.y = t / 40000
+  speedFx(dt)
   map.hidden = cross.hidden = !key
   drawMap()
   renderer.render(scene, camera)
@@ -506,9 +511,10 @@ form.onsubmit = (e) => {
   }
 }
 function look(e) {
-  wantYaw += e.movementX * 0.0022
+  // Upside down, yaw must run the other way so the mouse still steers the way it looks.
+  wantYaw += e.movementX * 0.0022 * (Math.cos(wantPitch) < 0 ? -1 : 1)
   wantYaw = turn(wantYaw)
-  wantPitch = Math.max(-1.2, Math.min(1.2, wantPitch - e.movementY * 0.0022))
+  wantPitch = turn(wantPitch - e.movementY * 0.0032)
 }
 const locked = () => document.pointerLockElement === canvas
 canvas.onpointerdown = (e) => {
@@ -545,9 +551,20 @@ window.onkeydown = (e) => {
   }
   if (e.key.startsWith('Arrow')) e.preventDefault()
   keys.add(e.key.toLowerCase())
+  const dir = { q: -1, e: 1 }[e.key.toLowerCase()]
+  if (dir && !e.repeat && aiming && performance.now() - ownRoll.start > 1200) {
+    ownRoll = { start: performance.now(), dir }
+    rollRequest = dir
+    if (mineAt) {
+      mineAt.vx -= Math.sin(yaw) * dir * 60
+      mineAt.vy += Math.cos(yaw) * dir * 60
+    }
+    sound(300, 900, 0.35, 'triangle')
+  }
 }
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase())
 const down = (a, b) => Number(keys.has(a) || keys.has(b))
+let rollRequest = 0
 let previous = '',
   sent = 0,
   busy = false
@@ -562,9 +579,11 @@ setInterval(async () => {
     yaw.toFixed(3) +
     '&pitch=' +
     pitch.toFixed(3) +
+    (rollRequest ? '&roll=' + rollRequest : '') +
     (boostRequest ? '&boost=1' : '') +
     (tap || trigger ? '&fire=1' : '')
   boostRequest = tap = false
+  rollRequest = 0
   if (path === previous && Date.now() - sent < 150) return
   busy = true
   try {
@@ -658,12 +677,79 @@ function sound(from, to, seconds, type) {
   tone.start(now)
   tone.stop(now + seconds)
 }
-const specks = Array.from({ length: 900 }, () => (Math.random() - 0.5) * 900)
-const dust = new THREE.Points(
-  new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(specks, 3)),
-  new THREE.PointsMaterial({ color: '#9fc4ff', size: 1.5, transparent: true, opacity: 0.6 }),
+// World-space dust that stretches into streaks the faster you fly.
+const specks = Array.from({ length: 700 }, () =>
+  new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(
+    1400,
+  ),
 )
+const dust = new THREE.LineSegments(
+  new THREE.BufferGeometry().setAttribute(
+    'position',
+    new THREE.BufferAttribute(new Float32Array(4200), 3),
+  ),
+  new THREE.LineBasicMaterial({ color: '#bfe0ff', transparent: true, opacity: 0.7 }),
+)
+dust.frustumCulled = false
 scene.add(dust)
+const warp = $('#warp'),
+  ink = warp.getContext('2d')
+const rays = Array.from({ length: 220 }, () => ({
+  a: Math.random() * Math.PI * 2,
+  d: Math.random(),
+}))
+let power = 0,
+  ownRoll = { start: -1000, dir: 1 }
+function rollAngle(ship, p, mine) {
+  const now = performance.now()
+  if (!mine && ship.rolls !== undefined && p.rolls > ship.rolls)
+    ship.roll = { start: now, dir: p.rollDir }
+  ship.rolls = p.rolls
+  const roll = mine ? ownRoll : ship.roll
+  const t = roll ? (now - roll.start) / 600 : 1
+  return t < 1 ? roll.dir * Math.PI * 2 * t * t * (3 - 2 * t) : 0
+}
+function speedFx(dt) {
+  const me = state.players.find((p) => p.id === id)
+  const m = me?.hp ? mineAt : null
+  const boosting = Boolean(m) && me.cooldown > 1800
+  const points = dust.geometry.attributes.position
+  const stretch = boosting ? 9 : 1.6
+  specks.forEach((s, i) => {
+    // Wrap each speck into a box around the camera.
+    for (const a of ['x', 'y', 'z'])
+      s[a] = camera.position[a] + ((((s[a] - camera.position[a] + 700) % 1400) + 1400) % 1400) - 700
+    points.setXYZ(i * 2, s.x, s.y, s.z)
+    points.setXYZ(
+      i * 2 + 1,
+      s.x - (m?.vx || 0) * stretch - 1,
+      s.y - (m?.vz || 0) * stretch,
+      s.z - (m?.vy || 0) * stretch,
+    )
+  })
+  points.needsUpdate = true
+  const target = boosting ? 1 : Math.min(0.22, (m?.speed || 0) / 220)
+  power += (target - power) * (1 - Math.exp(-dt / (boosting ? 90 : 260)))
+  ink.clearRect(0, 0, 576, 324)
+  if (power < 0.03) return
+  ink.globalCompositeOperation = 'lighter'
+  const tint = ink.createRadialGradient(288, 162, 60, 288, 162, 340)
+  tint.addColorStop(0, 'transparent')
+  tint.addColorStop(1, `rgba(70, 130, 255, ${power * 0.55})`)
+  ink.fillStyle = tint
+  ink.fillRect(0, 0, 576, 324)
+  for (const r of rays) {
+    r.d = (r.d + (dt / 1000) * (0.5 + power * 2.5) * (0.3 + r.d)) % 1
+    const near = 50 + r.d * 320,
+      far = near + 8 + power * power * 150 * r.d
+    ink.strokeStyle = `rgba(190, 225, 255, ${Math.min(1, power * 1.3) * r.d})`
+    ink.lineWidth = 0.5 + power * 1.8 * r.d
+    ink.beginPath()
+    ink.moveTo(288 + Math.cos(r.a) * near, 162 + Math.sin(r.a) * near)
+    ink.lineTo(288 + Math.cos(r.a) * far, 162 + Math.sin(r.a) * far)
+    ink.stroke()
+  }
+}
 
 // Moves your own ship straight away, then gently corrects it toward the server.
 function predict(server, dt) {
@@ -685,7 +771,7 @@ function predict(server, dt) {
     z: f * Math.sin(pitch),
   }
   const length = Math.hypot(want.x, want.y, want.z)
-  const scale = length > 0.01 ? (server.cooldown > 2700 ? 64 : 45) / length : 0
+  const scale = length > 0.01 ? (server.cooldown > 1800 ? 64 : 45) / length : 0
   const blend = 1 - Math.pow(1 - (scale ? 0.12 : 0.045), step)
   const limits = { x: W, y: H, z: TOP }
   for (const a of ['x', 'y', 'z']) {
