@@ -8,6 +8,7 @@ import { showSpeakers } from './speaker-list.js'
 import { createSpeechMeter } from './speech-meter.js'
 
 const SPEAKER_REFRESH_MS = 100
+const PEEK_MS = 3000 // how long the mic pill stays after V or B
 const MODE_STORAGE_KEY = 'voiceMode'
 
 const supported =
@@ -33,6 +34,20 @@ try {
   talkMode = localStorage.getItem(MODE_STORAGE_KEY) || 'hold'
 } catch {}
 
+let peeking = false
+let peekTimer
+
+// Shows the mic pill for a moment.
+function peek() {
+  peeking = true
+  clearTimeout(peekTimer)
+  peekTimer = setTimeout(() => {
+    peeking = false
+    refresh()
+  }, PEEK_MS)
+  refresh()
+}
+
 const mesh = createPeerMesh({
   local: () => ({ id, sessionId, stream, context }),
   send: post,
@@ -46,6 +61,8 @@ function refresh() {
     micIcons[active ? 'on' : 'off'] + audienceIcons[channel] + `<span>${label}</span>`
   button.dataset.channel = channel
   button.classList.toggle('live', active)
+  // Never hidden while the mic is open.
+  button.classList.toggle('shown', peeking || active)
   const team = sprites.get(id)?.team
   button.style.setProperty('--team', TEAM_COLORS[team ? 1 : 0])
   button.title = !supported
@@ -169,6 +186,7 @@ function listenForControls() {
   window.addEventListener('keydown', (e) => {
     resume()
     if (!key || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.code === 'KeyV' || e.code === 'KeyB') peek()
     if (e.code === 'KeyV') talk(talkMode === 'hold' || !talking)
     if (e.code === 'KeyB') switchChannel()
   })

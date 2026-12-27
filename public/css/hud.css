@@ -300,3 +300,25 @@
     width: 150px;
   }
 }
+
+/* The mic pill stays out of sight until it is needed. */
+#mic {
+  opacity: 0;
+  transform: translateY(-12px) scale(0.92);
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s,
+    color 0.2s;
+}
+#mic.shown {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mic {
+    transform: none;
+  }
+}

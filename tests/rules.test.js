@@ -78,3 +78,23 @@ aimed.tick(2033)
 const [bolt] = aimed.bullets
 assert(Math.abs(Math.atan2(bolt.y - shooter.y, bolt.x - shooter.x) - 0.5) < 1e-9)
 console.log('PASS flags, scoring, win, reset, shooting, respawn, cover and disconnect')
+
+// Collisions: ships do not overlap each other or asteroids, and broken rocks are passable.
+const arena = new Match()
+const one = arena.add('One', 0)
+const two = arena.add('Two', 0)
+const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+Object.assign(two, { x: one.x, y: one.y, z: one.z })
+arena.tick(1)
+assert.ok(apart(one, two) >= 119.9, 'ships push apart')
+const small = rocks.findIndex((r) => r.small)
+for (const index of [1, small]) {
+  Object.assign(one, { x: rocks[index].x + 1, y: rocks[index].y, z: rocks[index].z })
+  arena.tick(1)
+  assert.ok(apart(one, rocks[index]) > rocks[index].r + 50, 'ship is pushed out of asteroid')
+}
+arena.broken.set(small, Infinity)
+Object.assign(one, { x: rocks[small].x, y: rocks[small].y, z: rocks[small].z })
+arena.tick(1)
+assert.ok(apart(one, rocks[small]) < rocks[small].r, 'broken asteroid is passable')
+console.log('PASS collisions')

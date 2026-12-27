@@ -5,29 +5,35 @@ import { scene } from './stage.js'
 
 const MAX_PARTICLES = 500 // the oldest are replaced first
 
-// A soft round puff. A lumpy one breaks up the outline for smoke and dust.
-function puffTexture(lumps) {
+// Raise for finer pixels, lower for chunkier ones.
+const PIXELS = 8 // texture width and height
+const STEPS = 4 // levels that size and fade jump between
+
+// A round blob of hard-edged square pixels. A ragged one has gaps and shades for smoke and fire.
+function pixelTexture(ragged) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 64
+  canvas.width = canvas.height = PIXELS
   const context = canvas.getContext('2d')
-  const blob = (x, y, radius, alpha) => {
-    const fill = context.createRadialGradient(x, y, 0, x, y, radius)
-    fill.addColorStop(0, `rgba(255,255,255,${alpha})`)
-    fill.addColorStop(1, 'rgba(255,255,255,0)')
-    context.fillStyle = fill
-    context.fillRect(0, 0, 64, 64)
+  const half = PIXELS / 2
+  for (let x = 0; x < PIXELS; x++) {
+    for (let y = 0; y < PIXELS; y++) {
+      const edge = Math.hypot(x + 0.5 - half, y + 0.5 - half) / half
+      if (edge > 1 || (ragged && edge > 0.55 && Math.random() < 0.45)) continue
+      const shade = ragged ? [255, 205, 160][Math.floor(Math.random() * 3)] : 255
+      context.fillStyle = `rgb(${shade},${shade},${shade})`
+      context.fillRect(x, y, 1, 1)
+    }
   }
-  if (!lumps) blob(32, 32, 32, 1)
-  for (let i = 0; i < lumps; i++) {
-    const angle = (i / lumps) * Math.PI * 2
-    blob(32 + Math.cos(angle) * 13, 32 + Math.sin(angle) * 13, 12 + Math.random() * 7, 0.6)
-  }
-  return new THREE.CanvasTexture(canvas)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.magFilter = texture.minFilter = THREE.NearestFilter // no smoothing
+  texture.generateMipmaps = false
+  return texture
 }
 
-const soft = puffTexture(0)
-const lumpy = puffTexture(9)
-const chipShape = new THREE.TetrahedronGeometry(1)
+const solid = pixelTexture(false)
+const ragged = pixelTexture(true)
+const chipShape = new THREE.BoxGeometry(1.4, 1.4, 1.4)
+const stepped = (value) => Math.ceil(value * STEPS) / STEPS
 
 // life in ms, speed in units per second, size from start to end, drag per second.
 const KINDS = {
@@ -60,9 +66,8 @@ function emit(kind, origin, normal, scale) {
   const color = kind.colors[Math.floor(Math.random() * kind.colors.length)]
   object.material.color.set(color)
   if (!kind.chip) {
-    object.material.map = kind === KINDS.dust || kind === KINDS.fire ? lumpy : soft
+    object.material.map = kind === KINDS.dust || kind === KINDS.fire ? ragged : solid
     object.material.blending = kind.glow ? THREE.AdditiveBlending : THREE.NormalBlending
-    object.material.rotation = Math.random() * Math.PI * 2
     object.material.needsUpdate = true
   }
   // Spray in every direction, biased away from the rock's surface.
@@ -92,12 +97,12 @@ function animate(particle, dt) {
   const t = particle.age / life
   velocity.multiplyScalar(Math.exp((-(kind.drag || 0) * dt) / 1000))
   object.position.addScaledVector(velocity, dt / 1000)
-  object.scale.setScalar(scale * (kind.size[0] + (kind.size[1] - kind.size[0]) * Math.sqrt(t)))
+  object.scale.setScalar(scale * (kind.size[0] + (kind.size[1] - kind.size[0]) * stepped(Math.sqrt(t))))
   if (kind.chip) {
     object.rotation.x += dt * 0.012
     object.rotation.y += dt * 0.009
   } else {
-    object.material.opacity = (kind.opacity || 1) * (1 - t * t)
+    object.material.opacity = (kind.opacity || 1) * stepped(1 - t * t)
   }
 }
 

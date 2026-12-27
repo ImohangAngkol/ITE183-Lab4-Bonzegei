@@ -1,17 +1,18 @@
 // Joins a match and receives its updates.
-import { showNotice } from '../dom.js'
+import { $ } from '../dom.js'
 import { buildWorld } from '../render/world.js'
-import { emptySnapshot, session } from '../state.js'
+import { emptySnapshot, flight, session } from '../state.js'
 import { clearSprites, updateHud } from '../ui/hud.js'
 import { voiceChat } from '../voice/voice-chat.js'
+import { record, resetSamples } from './interpolate.js'
 import { resetControlSender, startControlSender } from './control-sender.js'
 
 let source
 
-export function joinMatch(name) {
+export function joinMatch(params, onExit) {
   // Online matches use a WebSocket (see online.js); LAN matches use Server-Sent Events.
   source =
-    window.onlineMatch?.open(name) ?? new EventSource('/join?name=' + encodeURIComponent(name))
+    window.onlineMatch?.open(params) ?? new EventSource('/join?' + new URLSearchParams(params))
   voiceChat.attach(source)
 
   source.addEventListener('ready', (e) => {
@@ -21,20 +22,27 @@ export function joinMatch(name) {
     voiceChat.connect(data.key, data.id)
     buildWorld(data.bases, data.rocks)
     clearSprites()
+    resetSamples()
+    flight.predicted = null
     session.snapshot = emptySnapshot()
     resetControlSender()
   })
-  source.addEventListener('full', () => {
+  // Back to the lobby when the game refuses us or the connection drops.
+  const exit = (message) => {
     source.close()
-    showNotice('Arena full. Reload when a spot opens.')
-  })
-  source.onerror = () => {
     voiceChat.disconnect()
     session.key = null
-    showNotice('Reconnecting...')
+    session.snapshot = emptySnapshot()
+    clearSprites()
+    $('#health').hidden = $('#mic').hidden = true
+    document.exitPointerLock()
+    onExit(message)
   }
+  source.addEventListener('rejected', (e) => exit(JSON.parse(e.data)))
+  source.onerror = () => exit('Connection lost.')
   source.onmessage = (e) => {
     session.snapshot = JSON.parse(e.data)
+    record(session.snapshot)
     updateHud()
   }
 }

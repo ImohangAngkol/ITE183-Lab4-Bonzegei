@@ -30,7 +30,7 @@ You need [Node.js](https://nodejs.org/) 22 or newer on the host and a desktop br
 
 1. On Windows, double-click [Start.cmd](Start.cmd). Otherwise run `npm start` in the project folder.
 2. Keep the terminal open and visit [http://localhost:8183/](http://localhost:8183/).
-3. Enter a call sign (up to 16 characters) and select **Join a team**. You join the smaller team.
+3. Enter a call sign and select **Enter lobby**. Create a game or pick one from the list. Each game holds up to eight pilots, up to eight games can run at once, and empty games close. To leave, press Esc and choose **Leave game**.
 4. Click the arena to capture the mouse.
 
 Press Ctrl+C in the terminal to stop the server.

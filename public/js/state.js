@@ -22,6 +22,7 @@ export const flight = {
   predicted: null,
   obstacles: [],
   shake: 0,
+  warp: 0, // 1 to 0 while your ship drops out of warp
   roll: { start: -1000, dir: 1 },
 }
 

@@ -25,7 +25,7 @@ export function drawLabels() {
       sprite.y - WORLD_DEPTH / 2,
     ).project(camera)
     const onScreen = at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1
-    sprite.label.style.visibility = onScreen ? '' : 'hidden'
+    sprite.label.style.visibility = onScreen && !sprite.arriving ? '' : 'hidden'
     pinToScreen(sprite.label, at)
   }
 }

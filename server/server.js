@@ -4,48 +4,45 @@ import http from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { BASES, TICK_MS, WORLD_DEPTH, WORLD_WIDTH } from '../public/js/shared/constants.js'
 import { rocks } from './game/arena.js'
-import { Match } from './game/match.js'
+import { createLobby } from './lobby.js'
 import { readPublicFile } from './static-files.js'
-import { createVoiceRooms, isChannelRequest } from './voice-rooms.js'
+import { isChannelRequest } from './voice-rooms.js'
 
 const PORT = Number(process.env.PORT) || 8183
 const HOST = process.env.GAME_HOST || '0.0.0.0'
 const MAX_VOICE_BODY = 32768
 
-const game = new Match()
+const lobby = createLobby()
 const clients = new Map() // key -> client
-const voice = createVoiceRooms(() => clients.values())
 
 const sseEvent = (type, data) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`
 
 // Opens the event stream that carries this player's match state.
 function handleJoin(res, url) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream' })
-  const pilot = game.add(url.searchParams.get('name'), Date.now())
-  if (!pilot) return res.end('event: full\ndata: full\n\n')
+  const client = { res, sendEvent: (type, data) => res.write(sseEvent(type, data)) }
+  const problem = lobby.enter(client, Object.fromEntries(url.searchParams), Date.now())
+  if (problem) return res.end(sseEvent('rejected', problem))
 
   const key = randomUUID()
-  clients.set(key, { pilot, res, sendEvent: (type, data) => res.write(sseEvent(type, data)) })
-  res.write(
-    sseEvent('ready', {
-      key,
-      id: pilot.id,
-      bases: BASES,
-      rocks,
-      W: WORLD_WIDTH,
-      H: WORLD_DEPTH,
-    }),
-  )
+  clients.set(key, client)
+  client.sendEvent('ready', {
+    key,
+    id: client.pilot.id,
+    bases: BASES,
+    rocks,
+    W: WORLD_WIDTH,
+    H: WORLD_DEPTH,
+  })
   res.on('close', () => {
     clients.delete(key)
-    voice.sendRosters()
-    game.remove(pilot, Date.now())
+    lobby.leave(client, Date.now())
   })
 }
 
 function handleMove(req, res, url) {
   const client = clients.get(req.headers['x-player'])
-  if (client) game.input(client.pilot, url.searchParams, Date.now())
+  if (client) client.game.match.input(client.pilot, url.searchParams, Date.now())
   res.writeHead(client ? 204 : 403).end()
 }
 
@@ -63,6 +60,7 @@ async function handleVoice(req, res) {
     }
     if (!clients.has(key)) return res.writeHead(403).end() // left while sending
     const message = JSON.parse(body)
+    const { voice } = client.game
     if (!isChannelRequest(message)) return res.writeHead(voice.relay(client, message)).end()
 
     const session = voice.switchChannel(client, message)
@@ -80,6 +78,9 @@ const server = http.createServer((req, res) => {
 
   const file = readPublicFile(path)
   if (file) return res.setHeader('Content-Type', file.type).end(file.body)
+  if (path === '/games') {
+    return res.setHeader('Content-Type', 'application/json').end(JSON.stringify(lobby.list()))
+  }
   if (path === '/join') return handleJoin(res, url)
   if (path === '/voice' && req.method === 'POST') return handleVoice(req, res)
   if (path === '/move' && req.method === 'POST') return handleMove(req, res, url)
@@ -95,9 +96,7 @@ server.listen(PORT, HOST, () => {
 })
 
 setInterval(() => {
-  if (!clients.size) return
-  const now = Date.now()
-  game.tick(now)
-  const frame = `data: ${JSON.stringify(game.frame(now))}\n\n`
-  for (const { res } of clients.values()) if (!res.writableNeedDrain) res.write(frame)
+  lobby.tick(Date.now(), ({ res }, frame) => {
+    if (!res.writableNeedDrain) res.write(`data: ${frame}\n\n`)
+  })
 }, TICK_MS)

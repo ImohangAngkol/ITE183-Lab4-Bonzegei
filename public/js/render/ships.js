@@ -1,9 +1,12 @@
 // Pilot ships: your own aim, smoothing of other ships and their visual effects.
+import { sounds } from '../audio.js'
 import { strafeAxis } from '../controls.js'
 import { wrapAngle } from '../math.js'
+import { sampleShip } from '../net/interpolate.js'
 import { BOOST_THRESHOLD, TEAM_COLORS } from '../shared/constants.js'
 import { flight, session, sprites } from '../state.js'
 import { updateCrosshair } from './aim.js'
+import { applyArrival, arrivalLeft, startArrival } from './arrival.js'
 import { followShip } from './camera.js'
 import { glowSprite, makeShip } from './meshes.js'
 import { predict } from './prediction.js'
@@ -79,16 +82,23 @@ function drawShip(pilot, sprite, dt) {
   const ship = ships.get(pilot.id)
   const mine = pilot.id === session.id
   ship.root.visible = Boolean(pilot.hp)
+  // A new shield means the pilot has just spawned or respawned.
+  if (pilot.hp && pilot.shield && !ship.shielded) {
+    startArrival(ship, mine)
+    if (mine) sounds.warp()
+  }
+  ship.shielded = pilot.shield
   if (!pilot.hp) {
     if (mine) releaseAim()
     return
   }
   if (mine) steer(ship, pilot, dt)
 
-  const follow = 1 - Math.exp(-dt / 32)
   if (mine) Object.assign(sprite, predict(pilot, dt))
-  else for (const axis of ['x', 'y', 'z']) sprite[axis] += (pilot[axis] - sprite[axis]) * follow
-  sprite.angle += wrapAngle(pilot.angle - sprite.angle) * follow
+  else {
+    const { x, y, z, angle } = sampleShip(pilot.id) ?? pilot
+    Object.assign(sprite, { x, y, z, angle })
+  }
 
   place(ship.root, sprite.x, sprite.y, sprite.z)
   ship.rotation.set(
@@ -97,15 +107,22 @@ function drawShip(pilot, sprite, dt) {
     mine ? flight.pitch : pilot.pitch,
   )
   updateEffects(ship, pilot)
+  const left = arrivalLeft(ship)
+  sprite.arriving = left > 0.02
   if (mine) {
+    flight.warp = left
     followShip(ship, pilot, dt)
     updateCrosshair(pilot, sprite, dt)
   }
+  // Last, so the camera stays put while the ship flies in past it.
+  if (mine) applyArrival(ship, flight.yaw, flight.pitch)
+  else applyArrival(ship, sprite.angle, pilot.pitch)
 }
 
 export function drawShips(dt) {
   const { players, countdown } = session.snapshot
   removeDeparted(players)
+  flight.warp = 0
   if (countdown) releaseAim()
   for (const pilot of players) {
     const sprite = sprites.get(pilot.id)

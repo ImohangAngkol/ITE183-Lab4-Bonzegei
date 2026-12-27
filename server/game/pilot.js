@@ -6,13 +6,14 @@ import {
   CARRIER_SPEED,
   REVERSE_SPEED,
   DRAG_BLEND,
-  ROCK_PADDING,
+  SHIP_RADIUS,
   THRUST_BLEND,
   WALL_MARGIN,
   WORLD_CEILING,
   WORLD_DEPTH,
   WORLD_WIDTH,
 } from '../../public/js/shared/constants.js'
+import { bump } from '../../public/js/shared/collision.js'
 import { rocks } from './arena.js'
 import { clamp, distance } from './math.js'
 
@@ -142,19 +143,20 @@ function applyThrust(pilot, now, carrying) {
 
 function collideWithRocks(pilot, broken) {
   for (const [index, rock] of rocks.entries()) {
-    if (broken?.has(index)) continue
-    const length = distance(pilot, rock)
-    const limit = rock.r + ROCK_PADDING
-    if (length >= limit || !length) continue
-    const normal = {
-      x: (pilot.x - rock.x) / length,
-      y: (pilot.y - rock.y) / length,
-      z: (pilot.z - rock.z) / length,
-    }
-    const inward = Math.min(0, pilot.vx * normal.x + pilot.vy * normal.y + pilot.vz * normal.z)
-    for (const axis of ['x', 'y', 'z']) {
-      pilot[axis] = rock[axis] + normal[axis] * limit
-      pilot['v' + axis] -= inward * normal[axis]
+    if (!broken?.has(index)) bump(pilot, rock, rock.r + SHIP_RADIUS)
+  }
+}
+
+// A browser that is leading its own ship also handles its own collisions.
+const selfLed = (pilot, now) => pilot.clientAt && now - pilot.clientAt < INPUT_TIMEOUT_MS
+
+/** Keeps living ships from passing through each other. */
+export function separatePilots(pilots, now) {
+  const alive = pilots.filter((p) => !p.dead)
+  for (const pilot of alive) {
+    if (selfLed(pilot, now)) continue
+    for (const other of alive) {
+      if (other !== pilot) bump(pilot, other, SHIP_RADIUS * 2)
     }
   }
 }

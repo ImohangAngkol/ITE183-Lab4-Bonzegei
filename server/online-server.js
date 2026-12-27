@@ -4,9 +4,9 @@ import http from 'node:http'
 import { WebSocketServer } from 'ws'
 import { BASES, TICK_MS, WORLD_DEPTH, WORLD_WIDTH } from '../public/js/shared/constants.js'
 import { rocks } from './game/arena.js'
-import { Match } from './game/match.js'
+import { createLobby } from './lobby.js'
 import { readPublicFile } from './static-files.js'
-import { createVoiceRooms, isChannelRequest } from './voice-rooms.js'
+import { isChannelRequest } from './voice-rooms.js'
 
 const PORT = 8190
 const JOIN_TIMEOUT_MS = 8000
@@ -18,14 +18,20 @@ const MAIN_SCRIPT = '<script type="module" src="js/main.js">'
 const ONLINE_SCRIPT = '<script type="module" src="js/net/online.js"></script>'
 
 const invite = randomBytes(18).toString('base64url')
-const game = new Match()
+const lobby = createLobby()
 
 const server = http.createServer((req, res) => {
+  if (req.url === '/games') {
+    if (req.headers['x-invite'] !== invite) return res.writeHead(403).end()
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    return res.end(JSON.stringify(lobby.list()))
+  }
   const file = readPublicFile(req.url)
   if (!file) return res.writeHead(404).end()
   res.writeHead(200, {
     'Content-Type': file.type,
-    'Cache-Control': 'no-store',
+    // Models, sounds and the sky are large and never change during a session.
+    'Cache-Control': req.url.startsWith('/assets/') ? 'max-age=86400' : 'no-store',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
     'Permissions-Policy': 'microphone=(self), camera=()',
@@ -41,12 +47,8 @@ const hub = new WebSocketServer({
   server,
   path: '/play',
   maxPayload: 16384,
-  perMessageDeflate: false,
+  perMessageDeflate: { zlibDeflateOptions: { level: 1 }, threshold: 256 }, // compress updates
 })
-
-// Sockets that have joined the match.
-const joined = () => [...hub.clients].filter((socket) => socket.pilot)
-const voice = createVoiceRooms(joined)
 
 function send(socket, type, data) {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify({ type, data }))
@@ -56,9 +58,9 @@ function send(socket, type, data) {
 function join(socket, message, now) {
   if (message.invite !== invite || typeof message.name !== 'string') return socket.close(4003)
   clearTimeout(socket.joinTimeout)
-  socket.pilot = game.add(message.name, now)
-  if (!socket.pilot) {
-    send(socket, 'full', {})
+  const problem = lobby.enter(socket, message, now)
+  if (problem) {
+    send(socket, 'rejected', problem)
     return socket.close(4004)
   }
   send(socket, 'ready', {
@@ -74,12 +76,12 @@ function join(socket, message, now) {
 function handleMessage(socket, message, now) {
   if (!socket.pilot) return join(socket, message, now)
   if (typeof message.move === 'string') {
-    game.input(socket.pilot, new URLSearchParams(message.move), now)
+    socket.game.match.input(socket.pilot, new URLSearchParams(message.move), now)
   } else if (message.kind) {
-    voice.relay(socket, message)
+    socket.game.voice.relay(socket, message)
   } else if (isChannelRequest(message)) {
-    voice.switchChannel(socket, message)
-    voice.sendRosters()
+    socket.game.voice.switchChannel(socket, message)
+    socket.game.voice.sendRosters()
   }
 }
 
@@ -112,10 +114,7 @@ hub.on('connection', (socket) => {
 
   socket.on('close', () => {
     clearTimeout(socket.joinTimeout)
-    if (socket.pilot) {
-      game.remove(socket.pilot, Date.now())
-      voice.sendRosters()
-    }
+    lobby.leave(socket, Date.now())
   })
 })
 
@@ -132,15 +131,11 @@ setInterval(() => {
 }, HEARTBEAT_MS)
 
 setInterval(() => {
-  if (!game.players.size) return
-  const now = Date.now()
-  game.tick(now)
-  const frame = JSON.stringify({ type: 'message', data: game.frame(now) })
-  for (const socket of joined()) {
+  lobby.tick(Date.now(), (socket, data) => {
     if (socket.readyState === socket.OPEN && socket.bufferedAmount < MAX_BUFFERED_BYTES) {
-      socket.send(frame)
+      socket.send(`{"type":"message","data":${data}}`)
     }
-  }
+  })
 }, TICK_MS)
 
 server.listen(PORT, '127.0.0.1', () => console.log('Invite suffix: #' + invite))

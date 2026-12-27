@@ -28,7 +28,7 @@ export function followShip(ship, pilot, dt) {
   camera.position.y += (Math.random() - 0.5) * shake
   const wide = pilot.cooldown > BOOST_THRESHOLD ? 102 : 60 + speed * 0.55
   const fov = wide * (isCarrier(session.snapshot.flags, pilot) ? CARRIER_FOV : 1)
-  camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt / 140))
+  camera.fov += (fov + flight.warp * 35 - camera.fov) * (1 - Math.exp(-dt / 140))
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
 }

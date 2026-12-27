@@ -78,5 +78,6 @@ export function drawSpeedEffects(dt) {
   updateDust(motion, boosting ? 12 : 4)
   const target = boosting ? 1 : Math.min(0.45, (motion?.speed || 0) / 100)
   power += (target - power) * (1 - Math.exp(-dt / (boosting ? 90 : 260)))
+  power = Math.max(power, flight.warp) // full streaks while dropping out of warp
   drawWarp(dt)
 }

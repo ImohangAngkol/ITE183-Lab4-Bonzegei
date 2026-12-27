@@ -17,7 +17,7 @@ import {
 import { driftRock } from '../../public/js/shared/drift.js'
 import { rocks } from './arena.js'
 import { distance } from './math.js'
-import { applyInput, freshStats, heading, movePilot, spawn } from './pilot.js'
+import { applyInput, freshStats, heading, movePilot, separatePilots, spawn } from './pilot.js'
 
 const FIRE_INTERVAL_MS = 200
 const BULLET_SUBSTEPS = 4 // keeps fast shots from skipping past a ship
@@ -116,6 +116,7 @@ export class Match {
         this.fireWeapon(pilot, now)
       }
     }
+    separatePilots([...this.players.values()], now)
     this.impacts = this.impacts.filter((impact) => now < impact.until)
     this.bullets = this.bullets.filter((b) => this.flyBullet(b, now))
     this.updateFlags(now)

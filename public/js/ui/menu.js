@@ -13,8 +13,10 @@ export const isPointerLocked = () => document.pointerLockElement === canvas
 
 let page = 'main'
 
-function showPage(name) {
-  page = name
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+let leaving // the page currently animating out
+
+function swapPage(name) {
   for (const panel of menu.querySelectorAll('[data-page]')) {
     panel.hidden = panel.dataset.page !== name
   }
@@ -23,12 +25,35 @@ function showPage(name) {
   menu.querySelector(name === 'main' ? '[data-open]' : '.back').focus({ preventScroll: true })
 }
 
+// Going deeper slides pages to the left, going back slides them to the right.
+function showPage(name, animate = true) {
+  page = name
+  leaving?.cancel()
+  const current = menu.querySelector('[data-page]:not([hidden])')
+  if (!animate || calm.matches || current.dataset.page === name) return swapPage(name)
+
+  const shift = name === 'main' ? 32 : -32
+  leaving = current.animate([{ opacity: 0, transform: `translateX(${shift}px)` }], {
+    duration: 130,
+    easing: 'ease-in',
+    fill: 'forwards',
+  })
+  leaving.onfinish = () => {
+    leaving.cancel()
+    swapPage(name)
+    menu.querySelector(`[data-page="${name}"]`).animate(
+      [{ opacity: 0, transform: `translateX(${-shift}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    )
+  }
+}
+
 const showPercent = (slider) => (slider.nextElementSibling.textContent = slider.value + '%')
 
 function showMenu(open) {
   menu.hidden = !open
   if (!open) return document.activeElement?.blur()
-  showPage('main')
+  showPage('main', false)
   releaseControls()
   for (const radio of menu.querySelectorAll('[name=talk]')) {
     radio.checked = radio.value === voiceChat.mode
@@ -63,6 +88,7 @@ export function initMenu() {
   }
   // Clicking the dimmed area closes the menu and captures the mouse again.
   menu.onclick = (e) => {
+    if (e.target.closest('[data-leave]')) return location.reload() // closes the connection
     const link = e.target.closest('[data-open]')
     if (link) return showPage(link.dataset.open)
     if (e.target !== menu) return

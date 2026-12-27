@@ -82,9 +82,11 @@ export function makeShip(team) {
   return group
 }
 
+const pixel = new THREE.BoxGeometry(1.6, 1.6, 1.6)
+
 /** Reuses pooled meshes for sparks instead of creating new ones every frame. */
 export function drawDot(pool, i, color, x, y, z, size) {
-  if (!pool[i]) scene.add((pool[i] = mesh(ball, color, glow(color))))
+  if (!pool[i]) scene.add((pool[i] = mesh(pixel, color, glow(color))))
   const m = pool[i]
   m.material.color.set(color)
   m.material.emissive.set(color)

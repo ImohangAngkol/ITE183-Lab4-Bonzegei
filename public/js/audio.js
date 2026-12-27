@@ -67,5 +67,6 @@ export const sounds = {
   hit: () => sweep(1400, 900, 0.08, 'square'),
   boost: () => sweep(90, 500, 0.45, 'sawtooth'),
   roll: () => sweep(300, 900, 0.35, 'triangle'),
+  warp: () => sweep(1600, 60, 1.3, 'sawtooth'),
   shot: () => sweep(880, 180, 0.12, 'sawtooth'),
 }

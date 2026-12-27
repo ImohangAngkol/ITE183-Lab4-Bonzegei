@@ -36,8 +36,15 @@
             aria-label="Pilot name"
             required
             autocomplete="off"
-          /><button>Join a team</button>
+          /><button>Enter lobby</button>
         </form>
+        <section id="lobby" hidden>
+          <h1>Lobby</h1>
+          <p id="lobby-status" role="status"></p>
+          <div id="games"></div>
+          <input id="game-name" maxlength="24" placeholder="New game name" autocomplete="off" />
+          <button id="create-game">Create game</button>
+        </section>
         <div id="notice" hidden></div>
       </div>
       <button id="mic" aria-label="Voice chat" hidden></button>
@@ -66,6 +73,7 @@
               <button type="button" data-open="settings">Settings</button>
               <button type="button" data-open="controls">Controls</button>
               <button type="button" data-open="credits">Credits</button>
+              <button data-open="leave" data-leave>Leave game</button>
             </nav>
           </div>
           <div data-page="settings" hidden>

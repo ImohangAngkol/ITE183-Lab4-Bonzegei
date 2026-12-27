@@ -51,7 +51,8 @@ const server = http.createServer((req, res) => {
 
   const isJoin = path === '/join' && req.method === 'GET'
   const isPost = req.method === 'POST' && ['/voice', '/move'].includes(path)
-  if (!isJoin && !isPost) return res.writeHead(404).end()
+  const isList = path === '/games' && req.method === 'GET'
+  if (!isJoin && !isPost && !isList) return res.writeHead(404).end()
   if (req.headers['sec-fetch-site'] !== 'same-origin') return res.writeHead(403).end()
   forward(req, res, isJoin)
 })

@@ -22,7 +22,7 @@ export const TICK_MS = 1000 / 30
 export const BULLET_LIFE = 30 // ticks
 
 export const WALL_MARGIN = 18 // closest a ship may get to the arena edge
-export const ROCK_PADDING = 40 // closest a ship may get to an obstacle surface
+export const SHIP_RADIUS = 60 // solid size of a ship, about the width of the drawn hull
 export const THRUST_BLEND = 0.12 // per tick, while steering
 export const DRAG_BLEND = 0.045 // per tick, while coasting
 const BOOST_DURATION_MS = 1200
