@@ -49,7 +49,7 @@ function reactToOwnChanges(pilot, previous) {
   }
   if (pilot.hits > previous.hits) {
     sounds.hit()
-    $('#cross').animate([{ scale: 1.8, borderColor: '#ff5c5c' }, { scale: 1 }], 220)
+    $('#aim-box').animate([{ scale: 1.8, borderColor: '#ff5c5c' }, { scale: 1 }], 220)
   }
   if (pilot.cooldown > previous.cooldown + 1000) sounds.boost()
 }

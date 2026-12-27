@@ -1,7 +1,12 @@
 // Game rules: the roster, shooting, flags and scoring.
 import {
+  MAP_SCALE,
   BASES,
   BULLET_LIFE,
+  BULLET_SPEED,
+  ROCK_HIT_PADDING,
+  SHIP_HIT_RADIUS,
+  SHOTS_FOLLOW_AIM,
   MAX_PLAYERS,
   WINNING_SCORE,
   WORLD_CEILING,
@@ -13,12 +18,10 @@ import { distance } from './math.js'
 import { applyInput, freshStats, heading, movePilot, spawn } from './pilot.js'
 
 const FIRE_INTERVAL_MS = 200
-const BULLET_SPEED = 90
 const BULLET_SUBSTEPS = 4 // keeps fast shots from skipping past a ship
-const HIT_RADIUS = 90
 const RESPAWN_MS = 3000
 const FLAG_REACH = 90
-const CAPTURE_REACH = 160
+const CAPTURE_REACH = 160 * MAP_SCALE // matches the size of the base rings
 const FLAG_RETURN_MS = 10000
 const ROUND_RESET_MS = 5000
 const EVENT_MS = 2400
@@ -126,15 +129,14 @@ export class Match {
       owner: pilot.id,
       team: pilot.team,
       life: BULLET_LIFE,
+      travelled: 0,
     })
   }
 
   /** Moves a bullet one tick. Returns false once it should be removed. */
   flyBullet(bullet, now) {
     for (let step = 0; step < BULLET_SUBSTEPS; step++) {
-      bullet.x += bullet.vx / BULLET_SUBSTEPS
-      bullet.y += bullet.vy / BULLET_SUBSTEPS
-      bullet.z += bullet.vz / BULLET_SUBSTEPS
+      this.advanceBullet(bullet)
       if (this.hitsScenery(bullet)) return false
       const target = this.findTarget(bullet, now)
       if (target) {
@@ -145,6 +147,25 @@ export class Match {
     return --bullet.life > 0
   }
 
+  /** Moves a bullet one substep, keeping it on the shooter's line of fire while they are alive. */
+  advanceBullet(bullet) {
+    const shooter = this.players.get(bullet.owner)
+    bullet.travelled += BULLET_SPEED / BULLET_SUBSTEPS
+    if (SHOTS_FOLLOW_AIM && !shooter.dead) {
+      const { flat, up, cos, sin } = heading(shooter)
+      bullet.vx = BULLET_SPEED * cos * flat
+      bullet.vy = BULLET_SPEED * sin * flat
+      bullet.vz = BULLET_SPEED * up
+      bullet.x = shooter.x + cos * flat * bullet.travelled
+      bullet.y = shooter.y + sin * flat * bullet.travelled
+      bullet.z = shooter.z + up * bullet.travelled
+      return
+    }
+    bullet.x += bullet.vx / BULLET_SUBSTEPS
+    bullet.y += bullet.vy / BULLET_SUBSTEPS
+    bullet.z += bullet.vz / BULLET_SUBSTEPS
+  }
+
   hitsScenery({ x, y, z }) {
     return (
       x < 0 ||
@@ -153,14 +174,14 @@ export class Match {
       y > WORLD_DEPTH ||
       z < 0 ||
       z > WORLD_CEILING ||
-      rocks.some((rock) => distance({ x, y, z }, rock) < rock.r + 4)
+      rocks.some((rock) => distance({ x, y, z }, rock) < rock.r + ROCK_HIT_PADDING)
     )
   }
 
   findTarget(bullet, now) {
     for (const pilot of this.players.values()) {
       if (pilot.team === bullet.team || pilot.dead || now < pilot.shield) continue
-      if (distance(pilot, bullet) <= HIT_RADIUS) return pilot
+      if (distance(pilot, bullet) <= SHIP_HIT_RADIUS) return pilot
     }
   }
 

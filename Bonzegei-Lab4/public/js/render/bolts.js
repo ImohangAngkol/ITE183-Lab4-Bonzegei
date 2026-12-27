@@ -1,7 +1,7 @@
 // Laser bolts.
 import { sounds } from '../audio.js'
-import { BULLET_LIFE, TEAM_COLORS } from '../shared/constants.js'
-import { session, sprites } from '../state.js'
+import { BULLET_LIFE, BULLET_SPEED, SHOTS_FOLLOW_AIM, TEAM_COLORS } from '../shared/constants.js'
+import { flight, session, sprites } from '../state.js'
 import { glowSprite } from './meshes.js'
 import { place, scene } from './stage.js'
 
@@ -34,21 +34,50 @@ function launchOffset(bullet) {
   }
 }
 
-function drawBolt(bullet, i) {
-  const bolt = (pool[i] ??= createBolt())
-  // Start each bolt at the ship as drawn, then blend into the server's real path.
+// Your own bolts are placed from the ship and aim as drawn this frame, so they stay exactly on the
+// crosshair even between server updates.
+function alongAim(bullet) {
+  const ship = sprites.get(session.id)
+  if (!SHOTS_FOLLOW_AIM || bullet.owner !== session.id || !flight.aiming || !ship) return null
+  const travelled = (BULLET_LIFE - bullet.life) * BULLET_SPEED
+  const flat = Math.cos(flight.pitch)
+  const vx = Math.cos(flight.yaw) * flat
+  const vy = Math.sin(flight.yaw) * flat
+  const vz = Math.sin(flight.pitch)
+  return {
+    x: ship.x + vx * travelled,
+    y: ship.y + vy * travelled,
+    z: ship.z + vz * travelled,
+    vx,
+    vy,
+    vz,
+  }
+}
+
+// Start each bolt at the ship as drawn, then blend into the server's real path.
+function alongServerPath(bullet) {
   if (!offsets.has(bullet.n)) {
     offsets.set(bullet.n, launchOffset(bullet))
     if (offsets.size > 400) offsets.delete(offsets.keys().next().value)
   }
   const offset = offsets.get(bullet.n)
   const blend = bullet.life / BULLET_LIFE
-  place(bolt, bullet.x + offset.x * blend, bullet.y + offset.y * blend, bullet.z + offset.z * blend)
-  bolt.rotation.set(
-    0,
-    -Math.atan2(bullet.vy, bullet.vx),
-    Math.atan2(bullet.vz, Math.hypot(bullet.vx, bullet.vy)),
-  )
+  const { vx, vy, vz } = bullet
+  return {
+    x: bullet.x + offset.x * blend,
+    y: bullet.y + offset.y * blend,
+    z: bullet.z + offset.z * blend,
+    vx,
+    vy,
+    vz,
+  }
+}
+
+function drawBolt(bullet, i) {
+  const bolt = (pool[i] ??= createBolt())
+  const { x, y, z, vx, vy, vz } = alongAim(bullet) ?? alongServerPath(bullet)
+  place(bolt, x, y, z)
+  bolt.rotation.set(0, -Math.atan2(vy, vx), Math.atan2(vz, Math.hypot(vx, vy)))
   bolt.halo.forEach((halo, team) => (halo.visible = team === bullet.team))
   bolt.visible = true
 

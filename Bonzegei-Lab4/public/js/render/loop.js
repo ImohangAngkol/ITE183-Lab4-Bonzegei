@@ -10,9 +10,9 @@ import { drawSparks } from './sparks.js'
 import { drawSpeedEffects } from './speed-effects.js'
 import { camera, renderer, scene } from './stage.js'
 
-const lead = $('#lead')
+const aimCross = $('#aim-cross')
 const map = $('#map')
-const cross = $('#cross')
+const aimBox = $('#aim-box')
 let lastFrame = 0
 
 function draw(time) {
@@ -20,16 +20,16 @@ function draw(time) {
   lastFrame = time
 
   drawFlags(time)
-  drawBolts()
   drawSparks(time)
   drawShips(dt)
+  drawBolts() // after the ships: your bolts follow this frame's aim
   camera.updateMatrixWorld()
   drawLabels()
 
   flight.shake *= Math.exp(-dt / 100)
-  lead.hidden = !flight.aiming
+  aimCross.hidden = aimBox.hidden = !flight.aiming
   drawSpeedEffects(dt)
-  map.hidden = cross.hidden = !session.key
+  map.hidden = !session.key
   drawMap()
   renderer.render(scene, camera)
   requestAnimationFrame(draw)

@@ -3,6 +3,7 @@ import { strafeAxis } from '../controls.js'
 import { wrapAngle } from '../math.js'
 import { BOOST_THRESHOLD, TEAM_COLORS } from '../shared/constants.js'
 import { flight, session, sprites } from '../state.js'
+import { updateCrosshair } from './aim.js'
 import { followShip } from './camera.js'
 import { glowSprite, makeShip } from './meshes.js'
 import { predict } from './prediction.js'
@@ -96,7 +97,10 @@ function drawShip(pilot, sprite, dt) {
     mine ? flight.pitch : pilot.pitch,
   )
   updateEffects(ship, pilot)
-  if (mine) followShip(ship, pilot, dt)
+  if (mine) {
+    followShip(ship, pilot, dt)
+    updateCrosshair(pilot, sprite, dt)
+  }
 }
 
 export function drawShips(dt) {

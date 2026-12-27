@@ -1,5 +1,6 @@
 // A single pilot: spawning, control input and movement.
 import {
+  BASES,
   BOOST_THRESHOLD,
   DRAG_BLEND,
   ROCK_PADDING,
@@ -12,6 +13,7 @@ import {
 import { rocks } from './arena.js'
 import { clamp, distance } from './math.js'
 
+const SPAWN_AHEAD = 160 // distance in front of the base; keeps the flag clear of the camera
 const SPAWN_OFFSETS = [0, -200, 200, -400] // by team slot
 const SPAWN_SHIELD_MS = 1500
 const ROLL_COOLDOWN_MS = 1200
@@ -39,7 +41,7 @@ const clampToArena = (position) => ({
 
 export function spawn(pilot, now) {
   Object.assign(pilot, idleControls(), {
-    x: pilot.team ? WORLD_WIDTH - 650 : 650,
+    x: BASES[pilot.team].x + (pilot.team ? -SPAWN_AHEAD : SPAWN_AHEAD),
     y: WORLD_DEPTH / 2 + SPAWN_OFFSETS[pilot.slot],
     z: WORLD_CEILING / 2,
     vx: 0,

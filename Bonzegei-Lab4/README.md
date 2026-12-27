@@ -2,7 +2,7 @@
 
 **ITE183 Lab 4 · In-Browser Graphics & Multiplayer Loop**
 
-Cyan launches from the left, Rose from the right. Up to eight pilots compete in a 1440 × 810 3D Three.js arena. Steal the opposing flag, dodge incoming fire, and bring it back to your base. **The first team to three captures wins.**
+Cyan launches from the left, Rose from the right. Up to eight pilots compete in a 10800 × 6075 3D Three.js arena. Steal the opposing flag, dodge incoming fire, and bring it back to your base. **The first team to three captures wins.**
 
 ![Cyan firing across the center lane toward Rose, with both flags at home](docs/arena-check.png)
 

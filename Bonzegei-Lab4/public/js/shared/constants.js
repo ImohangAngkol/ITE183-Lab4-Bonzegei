@@ -1,12 +1,15 @@
 // Values that the server and the browser must agree on.
 
-export const WORLD_WIDTH = 7200
-export const WORLD_DEPTH = 4050
-export const WORLD_CEILING = 1500 // z is altitude
+// Scales the arena and everything fixed in it. Ships, speeds and weapons are unaffected.
+export const MAP_SCALE = 1.5
+
+export const WORLD_WIDTH = 7200 * MAP_SCALE
+export const WORLD_DEPTH = 4050 * MAP_SCALE
+export const WORLD_CEILING = 1500 * MAP_SCALE // z is altitude
 
 export const BASES = [
-  { x: 490, y: WORLD_DEPTH / 2, z: WORLD_CEILING / 2 },
-  { x: WORLD_WIDTH - 490, y: WORLD_DEPTH / 2, z: WORLD_CEILING / 2 },
+  { x: 490 * MAP_SCALE, y: WORLD_DEPTH / 2, z: WORLD_CEILING / 2 },
+  { x: WORLD_WIDTH - 490 * MAP_SCALE, y: WORLD_DEPTH / 2, z: WORLD_CEILING / 2 },
 ]
 
 export const TEAM_NAMES = ['CYAN', 'ROSE']
@@ -23,3 +26,11 @@ export const ROCK_PADDING = 40 // closest a ship may get to an obstacle surface
 export const THRUST_BLEND = 0.12 // per tick, while steering
 export const DRAG_BLEND = 0.045 // per tick, while coasting
 export const BOOST_THRESHOLD = 1800 // a boost is active while the cooldown exceeds this (ms)
+
+export const BULLET_SPEED = 90 // units per tick
+export const BULLET_RANGE = BULLET_SPEED * BULLET_LIFE
+// Bolts in flight stay on their shooter's current line of fire, so they never leave the crosshair.
+// Set to false for bolts that keep the direction they were fired in.
+export const SHOTS_FOLLOW_AIM = true
+export const SHIP_HIT_RADIUS = 90
+export const ROCK_HIT_PADDING = 4 // bullets stop this far from an obstacle surface

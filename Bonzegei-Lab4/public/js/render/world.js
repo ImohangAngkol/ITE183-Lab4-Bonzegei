@@ -1,5 +1,12 @@
 // The static arena: floor, boundary, bases, obstacles and stars.
-import { BASES, TEAM_COLORS, WORLD_CEILING, WORLD_DEPTH, WORLD_WIDTH } from '../shared/constants.js'
+import {
+  MAP_SCALE,
+  BASES,
+  TEAM_COLORS,
+  WORLD_CEILING,
+  WORLD_DEPTH,
+  WORLD_WIDTH,
+} from '../shared/constants.js'
 import { flight } from '../state.js'
 import { mesh, ring } from './meshes.js'
 import { clearShips } from './ships.js'
@@ -20,7 +27,7 @@ function addFloor() {
 }
 
 function addBoundary() {
-  const grid = new THREE.GridHelper(WORLD_WIDTH, 60, '#45547e', '#2a355c')
+  const grid = new THREE.GridHelper(WORLD_WIDTH, 60 * MAP_SCALE, '#45547e', '#2a355c')
   grid.scale.z = WORLD_DEPTH / WORLD_WIDTH
   grid.position.y = -8
   const bounds = new THREE.LineSegments(
@@ -35,7 +42,7 @@ function addBoundary() {
 function addBases(bases) {
   bases.forEach(({ x, y, z }, team) => {
     for (const radius of [150, 185]) {
-      const m = ring(radius, TEAM_COLORS[team])
+      const m = ring(radius * MAP_SCALE, TEAM_COLORS[team])
       place(m, x, y, z - 25)
       world.add(m)
     }
@@ -75,9 +82,9 @@ function addStars() {
   const points = []
   for (let i = 0; i < 3000; i++) {
     points.push(
-      (Math.random() - 0.5) * 14000,
+      (Math.random() - 0.5) * 14000 * MAP_SCALE,
       -300 - Math.random() * 2000,
-      (Math.random() - 0.5) * 10000,
+      (Math.random() - 0.5) * 10000 * MAP_SCALE,
     )
   }
   const stars = new THREE.BufferGeometry()

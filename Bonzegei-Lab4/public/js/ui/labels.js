@@ -1,6 +1,6 @@
 // Name tags that float above each ship.
 import { $ } from '../dom.js'
-import { pinToScreen } from '../render/camera.js'
+import { pinToScreen } from '../render/aim.js'
 import { camera } from '../render/stage.js'
 import { TEAM_COLORS, WORLD_DEPTH, WORLD_WIDTH } from '../shared/constants.js'
 import { session, sprites } from '../state.js'

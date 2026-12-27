@@ -1,6 +1,6 @@
 // Checks the game rules. No server needed.
 import assert from 'node:assert/strict'
-import { BASES as bases } from '../public/js/shared/constants.js'
+import { BASES as bases, WORLD_CEILING } from '../public/js/shared/constants.js'
 import { rocks } from '../server/game/arena.js'
 import { Match } from '../server/game/match.js'
 const game = new Match()
@@ -9,7 +9,7 @@ const a = game.add('Cyan', 0),
 assert.deepEqual([a.team, b.team], [0, 1])
 const move = (p, input, t) => game.input(p, new URLSearchParams(input), t)
 const place = (p, pos) =>
-  Object.assign(p, { x: pos.x, y: pos.y, z: pos.z ?? 750, vx: 0, vy: 0, until: 0 })
+  Object.assign(p, { x: pos.x, y: pos.y, z: pos.z ?? WORLD_CEILING / 2, vx: 0, vy: 0, until: 0 })
 place(a, bases[1])
 place(b, bases[0])
 game.tick(2000)
@@ -67,4 +67,14 @@ game.remove(a, 25001)
 assert(game.flags[1].drop > 0)
 game.remove(b, 25002)
 assert.equal(game.flags[1].drop, 0)
+// A bolt already in flight follows the shooter's aim.
+const aimed = new Match()
+const shooter = aimed.add('Shooter', 0)
+place(shooter, { x: 2000, y: 600 })
+move(shooter, 'fire=1', 2000)
+aimed.tick(2000)
+move(shooter, 'yaw=0.5', 2010)
+aimed.tick(2033)
+const [bolt] = aimed.bullets
+assert(Math.abs(Math.atan2(bolt.y - shooter.y, bolt.x - shooter.x) - 0.5) < 1e-9)
 console.log('PASS flags, scoring, win, reset, shooting, respawn, cover and disconnect')

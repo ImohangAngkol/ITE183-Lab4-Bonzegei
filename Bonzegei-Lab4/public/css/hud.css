@@ -14,8 +14,8 @@
 }
 #labels,
 #warp,
-#cross,
-#lead,
+#aim-box,
+#aim-cross,
 #hurt,
 #event,
 #notice,
@@ -221,25 +221,32 @@
   height: 18px;
 }
 
-/* Aiming */
-#cross,
-#lead {
+/* Aiming: the square stays put, the cross marks where shots will go */
+#aim-box,
+#aim-cross {
   position: absolute;
-  top: 50%;
   left: 50%;
-  border-radius: 50%;
+  opacity: 0.5;
 }
-#cross {
-  width: 24px;
-  height: 24px;
-  margin: -12px;
-  border: 1px solid rgb(255 255 255 / 0.8);
+#aim-box {
+  top: 46.5%; /* where the cross rests when nothing is in the way */
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  border: 3px solid #9aa0ab;
+  transition: border-color 0.1s;
 }
-#lead {
-  width: 4px;
-  height: 4px;
-  margin: -2px;
-  background: #fff;
+#aim-box.on-target {
+  border-color: #3dff7a;
+}
+#aim-cross {
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  background:
+    linear-gradient(#fff, #fff) center / 100% 3px no-repeat,
+    linear-gradient(#fff, #fff) center / 3px 100% no-repeat;
 }
 #hurt {
   position: absolute;

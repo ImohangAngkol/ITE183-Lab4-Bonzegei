@@ -1,8 +1,10 @@
-// Chase camera behind your ship, and the dot showing where its nose points.
-import { $ } from '../dom.js'
+// Chase camera behind and above your ship.
 import { BOOST_THRESHOLD } from '../shared/constants.js'
 import { flight } from '../state.js'
 import { camera } from './stage.js'
+
+// How far above the line of flight the camera looks. Higher puts your ship lower on screen.
+const LOOK_RAISE = 40
 
 const direction = (yaw, pitch) =>
   new THREE.Vector3(
@@ -10,14 +12,6 @@ const direction = (yaw, pitch) =>
     Math.sin(pitch),
     Math.sin(yaw) * Math.cos(pitch),
   )
-
-const lead = $('#lead')
-
-/** Positions an element over the point in the arena it belongs to. */
-export function pinToScreen(element, projected) {
-  element.style.left = (projected.x + 1) * 50 + '%'
-  element.style.top = (1 - projected.y) * 50 + '%'
-}
 
 export function followShip(ship, pilot, dt) {
   const { wantYaw, wantPitch, predicted, shake } = flight
@@ -29,14 +23,11 @@ export function followShip(ship, pilot, dt) {
 
   camera.position.copy(ship.root.position).add(back).add(above)
   camera.up.copy(up)
-  camera.lookAt(look.multiplyScalar(500).add(ship.root.position))
+  camera.lookAt(look.multiplyScalar(500).addScaledVector(up, LOOK_RAISE).add(ship.root.position))
   camera.position.x += (Math.random() - 0.5) * shake
   camera.position.y += (Math.random() - 0.5) * shake
   const fov = pilot.cooldown > BOOST_THRESHOLD ? 102 : 60 + speed * 0.55
   camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt / 140))
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
-
-  const nose = direction(flight.yaw, flight.pitch).multiplyScalar(500).add(ship.root.position)
-  pinToScreen(lead, nose.project(camera))
 }
