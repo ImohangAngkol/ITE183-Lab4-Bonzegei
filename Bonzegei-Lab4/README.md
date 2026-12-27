@@ -133,3 +133,5 @@ For a quick visual demo, join from two windows. Fly Cyan straight across the cen
 ## Credits
 
 ["FREE - SkyBox Space Nebula"](https://sketchfab.com/3d-models/free-skybox-space-nebula-fa5c19c4f7cc4525a24b99425bd520c8) by [Paul](https://sketchfab.com/paul_paul_paul), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The texture was extracted from the GLB and is shown slightly dimmed.
+
+["Asteroids - Low Poly"](https://sketchfab.com/3d-models/asteroids-low-poly-791ccef91d3f46dd97997604fc7364a4) by [Jacobs Development](https://sketchfab.com/Jacobs_Development), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The six meshes are resized and placed individually.

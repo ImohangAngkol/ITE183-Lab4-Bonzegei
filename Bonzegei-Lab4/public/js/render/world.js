@@ -8,6 +8,7 @@ import {
   WORLD_WIDTH,
 } from '../shared/constants.js'
 import { flight } from '../state.js'
+import { loadAsteroids } from './asteroids.js'
 import { mesh, ring } from './meshes.js'
 import { clearShips } from './ships.js'
 import { place, scene } from './stage.js'
@@ -49,33 +50,20 @@ function addBases(bases) {
   })
 }
 
-function rockAppearance(kind, r) {
-  if (kind === 'crystal') {
-    return {
-      geometry: new THREE.OctahedronGeometry(r),
-      color: '#b98cff',
-      options: { emissive: '#6a2fd0', emissiveIntensity: 0.8 },
-    }
-  }
-  if (kind === 'planet') {
-    return { geometry: new THREE.IcosahedronGeometry(r, 3), color: '#d9825b' }
-  }
-  return { geometry: new THREE.IcosahedronGeometry(r, 1), color: '#66719f' }
-}
-
 function addObstacles(rocks) {
-  for (const { x, y, z, r, kind } of rocks) {
-    const { geometry, color, options } = rockAppearance(kind, r)
-    const rock = mesh(geometry, color, options)
-    place(rock, x, y, z)
-    rock.rotation.set(x, y, r)
-    world.add(rock)
-    if (kind === 'planet') {
-      const belt = ring(r * 1.5, '#ffd9a0', 8)
-      place(belt, x, y, z)
-      world.add(belt)
-    }
-  }
+  const group = world // the arena may be rebuilt before the models arrive
+  loadAsteroids()
+    .then(({ geometries, material }) => {
+      if (group !== world) return
+      for (const { x, y, z, r, model } of rocks) {
+        const rock = new THREE.Mesh(geometries[model], material)
+        rock.scale.setScalar(r)
+        place(rock, x, y, z)
+        rock.rotation.set(x, y, z)
+        group.add(rock)
+      }
+    })
+    .catch((error) => console.error('Could not load asteroids', error))
 }
 
 function addStars() {

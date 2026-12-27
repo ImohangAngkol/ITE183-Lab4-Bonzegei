@@ -6,6 +6,7 @@ const PUBLIC_DIR = join(import.meta.dirname, '..', 'public')
 
 const CONTENT_TYPES = {
   '.css': 'text/css',
+  '.glb': 'model/gltf-binary',
   '.html': 'text/html; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.js': 'text/javascript',

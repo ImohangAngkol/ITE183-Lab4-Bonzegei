@@ -5,16 +5,35 @@ import { micIcons } from './icons.js'
 
 export const ALL_CHANNEL_COLOR = '#ffa63d'
 
+// Rows are kept between refreshes: re-adding one would replay its slide-in animation.
+const rows = new Map() // pilot -> row
+const note = document.createTextNode('')
+
+function createRow() {
+  const row = document.createElement('div')
+  row.innerHTML = micIcons.on
+  row.append('')
+  return row
+}
+
 export function showSpeakers(pilots, channel, problem) {
   const list = $('#speakers')
-  list.replaceChildren(
-    ...pilots.map((pilot) => {
-      const row = document.createElement('div')
-      row.innerHTML = micIcons.on
-      row.append(pilot.label.textContent)
-      row.style.color = channel === 'all' ? ALL_CHANNEL_COLOR : TEAM_COLORS[pilot.team]
-      return row
-    }),
-  )
-  if (problem) list.append(problem)
+  for (const [pilot, row] of rows) {
+    if (pilots.includes(pilot)) continue
+    row.remove()
+    rows.delete(pilot)
+  }
+  for (const pilot of pilots) {
+    let row = rows.get(pilot)
+    if (!row) {
+      row = createRow()
+      rows.set(pilot, row)
+      list.append(row)
+    }
+    const name = pilot.label.textContent
+    if (row.lastChild.data !== name) row.lastChild.data = name
+    row.style.color = channel === 'all' ? ALL_CHANNEL_COLOR : TEAM_COLORS[pilot.team]
+  }
+  if (note.data !== problem) note.data = problem
+  if (list.lastChild !== note) list.append(note)
 }
