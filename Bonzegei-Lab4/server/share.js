@@ -11,6 +11,7 @@ const files = {
   '/voice.js': 'voice.js',
   '/styles.css': 'styles.css',
   '/three.min.js': 'three.min.js',
+  '/skybox.jpg': 'skybox.jpg',
   '/game.js': 'game.js',
   '/online.js': 'online.js',
 }
@@ -20,15 +21,20 @@ const server = http.createServer((req, res) => {
     'Content-Type':
       req.url === '/'
         ? 'text/html; charset=utf-8'
-        : req.url.endsWith('.css')
-          ? 'text/css'
-          : 'text/javascript',
+        : req.url.endsWith('.jpg')
+          ? 'image/jpeg'
+          : req.url.endsWith('.css')
+            ? 'text/css'
+            : 'text/javascript',
     'Cache-Control': 'no-store',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
     'Permissions-Policy': 'microphone=(self), camera=()',
   })
-  const page = readFileSync(__dirname + '/../public/' + files[req.url], 'utf8')
+  const page = readFileSync(
+    __dirname + '/../public/' + files[req.url],
+    req.url.endsWith('.jpg') ? null : 'utf8', // images must stay binary
+  )
   res.end(
     req.url === '/'
       ? page.replace(

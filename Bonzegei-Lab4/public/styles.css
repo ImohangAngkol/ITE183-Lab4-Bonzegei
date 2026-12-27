@@ -241,58 +241,255 @@ th:first-child {
   }
 }
 
-#voice {
-  border: 1px solid #33425e;
-  background: #10182d;
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin: 10px 0;
-  color: #cfdbf2;
-  font-size: 13px;
+#map {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  width: 22%;
+  background: #0a1022cc;
+  border: 1px solid #54658c;
+  border-radius: 8px;
+  pointer-events: none;
 }
-#voice:not([hidden]),
-#listeners {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
+#cross {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: 28px monospace;
+  pointer-events: none;
 }
-#voice button {
+#cross {
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+#lead {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: #62ffde;
+  box-shadow: 0 0 8px #62ffde;
+  pointer-events: none;
+}
+#hurt {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 90px #ff2d55;
+  pointer-events: none;
+}
+#warp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Full-screen arena with the HUD on top */
+body {
+  overflow: hidden;
+}
+main {
   width: auto;
-  font-size: 13px;
-  padding: 8px 12px;
-  background: #263754;
+  margin: 0;
+  padding: 0;
+}
+#arena {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+}
+#arena > canvas:not(#map) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  width: min(520px, 60vw);
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  pointer-events: none;
+}
+#statusText {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+#event {
+  top: 68px;
+}
+footer {
+  position: fixed;
+  bottom: 8px;
+  left: 290px;
+  right: 160px;
+  z-index: 2;
+  margin: 0;
+  justify-content: center;
+  text-align: center;
+  font-size: 12px;
+  pointer-events: none;
+  text-shadow: 0 1px 4px black;
+}
+.actions {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  flex-direction: column;
+  pointer-events: auto;
+}
+#map {
+  left: 14px;
+  bottom: 78px;
+  width: 240px;
+}
+#mic {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 2;
+  width: 56px;
+  height: 52px;
+  padding: 9px;
+  background: #101a30dd;
+  color: #8b98b8;
+  border: 2px solid currentColor;
+}
+#mic.team {
+  color: var(--team);
+}
+#mic.all {
+  color: #ffa63d;
+}
+#speakers {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  font: bold 14px monospace;
+  pointer-events: none;
   color: white;
 }
-#voice button[aria-pressed='true'],
-#voice #talk.live {
-  background: #62ffde;
-  color: #071629;
+#speakers div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #0a1022cc;
+  border-radius: 8px;
+  padding: 5px 10px;
+  margin-bottom: 6px;
 }
-#voice #talk {
-  background: #ffcd72;
-  color: #071629;
+#speakers svg {
+  width: 26px;
+  height: 20px;
 }
-#voice button:disabled {
-  opacity: 0.55;
+table {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: min(560px, 92vw);
+  background: #0e172cee;
 }
-#voice #mic {
-  border: 1px solid #62ffde;
+@media (max-width: 800px) {
+  footer {
+    display: none;
+  }
+  #statusText {
+    top: 60px;
+  }
+  #map {
+    width: 150px;
+  }
 }
-#listeners:empty {
+
+#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  background: #050814b0;
+}
+#menu section {
+  width: min(420px, 92vw);
+  padding: 24px;
+  background: #0e172c;
+  border: 1px solid #54658c;
+  border-radius: 16px;
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+#menu fieldset {
+  border: 1px solid #33425e;
+  border-radius: 10px;
+  text-align: left;
+  display: grid;
+  gap: 8px;
+}
+#menu input {
+  width: auto;
+}
+#menu[hidden] {
   display: none;
 }
-#voice .speaking,
-#labels .speaking {
-  color: #ffdf80 !important;
-  text-shadow: 0 0 6px #cd8920;
+
+/* Map bottom right, mic top right, team-coloured health bar bottom middle */
+#map {
+  left: auto;
+  right: 14px;
+  bottom: 14px;
 }
-#labels .speaking:before {
-  content: '◖))  ';
+#mic {
+  left: auto;
+  right: 14px;
+  bottom: auto;
+  top: 14px;
 }
-#map{position:absolute;left:10px;bottom:10px;width:22%;background:#0a1022cc;border:1px solid #54658c;border-radius:8px;pointer-events:none}
-#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:28px monospace;pointer-events:none}
-#cross{width:30px;height:30px;border:2px solid #fff;border-radius:50%}
-#lead{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#62ffde;box-shadow:0 0 8px #62ffde;pointer-events:none}
-#hurt{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 90px #ff2d55;pointer-events:none}
-#warp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#health {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  width: min(360px, 44vw);
+  height: 16px;
+  pointer-events: none;
+}
+#health i {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--team);
+  box-shadow: 0 0 10px var(--team);
+}
+#health i.lost {
+  background: #5b6172;
+  box-shadow: none;
+}
+#health[hidden] {
+  display: none;
+}
+caption {
+  padding: 10px;
+  font-weight: bold;
+  text-align: center;
+  background: #0e172cee;
+}

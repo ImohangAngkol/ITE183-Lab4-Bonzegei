@@ -5,16 +5,8 @@
   <title>Bonzegei | Capture the Flag</title>
   <link rel="stylesheet" href="styles.css" />
   <main>
-    <header>
-      <div>
-        <small>CAPTURE THE FLAG</small>
-        <h1>BONZEGEI</h1>
-      </div>
-      <b id="statusText">LOBBY</b>
-    </header>
     <div class="bar">
       <div class="team">CYAN <span id="f0">HOME</span><strong id="s0">0</strong></div>
-      <small>FIRST TO 3</small>
       <div class="team">ROSE <span id="f1">HOME</span><strong id="s1">0</strong></div>
     </div>
     <div id="arena">
@@ -27,8 +19,9 @@
       <div id="hurt"></div>
       <div id="event"></div>
       <form>
+        <h1>BONZEGEI</h1>
         <h2>Choose your call sign</h2>
-        <p>Steal the enemy flag and bring it back while your own flag is home.</p>
+        <p hidden>Steal the enemy flag and bring it back while your own flag is home. Three hits tag a pilot. Press Esc in-game for controls and settings.</p>
         <input
           maxlength="16"
           placeholder="Pilot name"
@@ -39,26 +32,26 @@
       </form>
       <div id="notice" hidden></div>
     </div>
-    <footer>
-      <div>
-        <div id="hint">Capture +100 · Return +40 · Tag +25</div>
-        Click the arena to aim with the mouse · Click to fire · WASD to fly · Space boosts · Q/E barrel roll · Esc frees the mouse
-      </div>
-      <div class="actions" hidden>
-        <button id="fire">F · FIRE</button><button id="boost">SPACE · BOOST</button>
-      </div>
-    </footer>
-    <section id="voice" aria-label="Voice chat" hidden>
-      <small>VOICE</small>
-      <button id="teamVoice" aria-pressed="true">Team</button>
-      <button id="allVoice" aria-pressed="false">All</button>
-      <button id="mic">Enable mic</button>
-      <button id="talk" hidden>Hold V to talk</button>
-      <span id="voiceStatus" role="status">Mic off · Team only</span>
-      <button id="resumeAudio" hidden>Play audio</button>
-      <div id="listeners"></div>
-    </section>
+    <button id="mic" aria-label="Voice chat" hidden></button>
+    <div id="health" role="img" hidden><i></i><i></i><i></i></div>
+    <div id="speakers" role="status"></div>
+    <div id="menu" hidden>
+      <section>
+        <h2>Settings</h2>
+        <fieldset>
+          <legend>Voice (V key)</legend>
+          <label><input type="radio" name="talk" value="hold" /> Hold V to talk</label>
+          <label><input type="radio" name="talk" value="toggle" /> Press V to turn mic on/off</label>
+        </fieldset>
+        <p hidden>
+          Click to aim and fire · WASD fly · Space boost · Q/E barrel roll<br />
+          V talk · B team/all voice · Tab scores · Esc menu
+        </p>
+        <button id="resume">Resume</button>
+      </section>
+    </div>
     <table hidden>
+      <caption></caption>
       <thead>
         <tr>
           <th>Pilot</th>
@@ -70,10 +63,6 @@
       </thead>
       <tbody></tbody>
     </table>
-    <p>
-      Three hits to tag a pilot. Fly over your dropped flag to return it. Asteroids block shots and
-      ships.
-    </p>
   </main>
   <script src="voice.js"></script>
   <script src="three.min.js"></script>

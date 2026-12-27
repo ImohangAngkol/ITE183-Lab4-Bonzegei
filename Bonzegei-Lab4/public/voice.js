@@ -2,11 +2,7 @@
 const voiceChat = (() => {
   const el = (id) => document.getElementById(id)
   const mic = el('mic'),
-    talk = el('talk'),
-    status = el('voiceStatus')
-  const team = el('teamVoice'),
-    all = el('allVoice'),
-    resume = el('resumeAudio')
+    speakers = el('speakers')
   const peers = new Map(),
     muted = new Set()
   let key,
@@ -19,41 +15,50 @@ const voiceChat = (() => {
     generation = 0
   let localMeter,
     active = false,
-    waiting = false
+    waiting = false,
+    problem = ''
   const supported =
     window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.RTCPeerConnection
-  function refresh() {
-    const label = channel === 'team' ? 'Team only' : 'All teams'
-    const count = [...peers.values()].filter((p) => p.pc.connectionState === 'connected').length
-    const failed = [...peers.values()].some((p) => p.pc.connectionState === 'failed')
-    team.setAttribute('aria-pressed', channel === 'team')
-    all.setAttribute('aria-pressed', channel === 'all')
-    mic.disabled = !key || waiting || !supported
-    team.disabled = all.disabled = waiting || !supported
-    talk.hidden = !session
-    mic.textContent = stream ? 'Leave voice' : 'Enable mic'
-    status.textContent = !supported
-      ? 'For voice, use localhost on the host or Join-Voice.cmd on a guest laptop.'
-      : waiting
-        ? 'Connecting…'
-        : !stream
-          ? 'Mic off · ' + label
-          : (active ? 'Transmitting' : 'Muted') +
-            ' · ' +
-            label +
-            ' · ' +
-            count +
-            '/' +
-            peers.size +
-            ' connected' +
-            (failed ? ' · Connection failed. Rejoin voice.' : '')
+  // Three states, three icons: off (slashed), team (mic with shield), all (mic with waves).
+  const micShape =
+    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>'
+  const icon = (extra) =>
+    '<svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+    micShape +
+    extra +
+    '</svg>'
+  const icons = {
+    off: icon('<path d="M4 3l16 18"/>'),
+    team: icon('<path d="M22 4l4-2 4 2v4q-1 3-4 5q-3-2-4-5z" fill="currentColor"/>'),
+    all: icon('<path d="M21 7q2 4 0 8M25 4q4 7 0 14"/>'),
   }
-  function transmit(on) {
-    active = Boolean(on && stream && session && !waiting && document.visibilityState === 'visible')
+  // "hold": talk while V is down. "toggle": V switches the mic on and off.
+  let talkMode = 'hold',
+    talking = false
+  try {
+    talkMode = localStorage.getItem('voiceMode') || 'hold'
+  } catch {}
+  function refresh() {
+    mic.innerHTML = icons[active ? channel : 'off']
+    mic.className = channel
+    const team = sprites?.get(id)?.team
+    mic.style.setProperty('--team', team ? '#ff7697' : '#53f4e1')
+    mic.title = !supported
+      ? 'For voice, use localhost on the host or Join-Voice.cmd on a guest laptop.'
+      : problem || 'Mic ' + (active ? 'on' : 'off') + ' · ' + channel + ' (V talk, B channel)'
+  }
+  function transmit() {
+    active = Boolean(
+      talking && stream && session && !waiting && document.visibilityState === 'visible',
+    )
     if (stream) stream.getAudioTracks()[0].enabled = active
-    talk.classList.toggle('live', active)
-    talk.textContent = active ? 'Talking · ' + channel : 'Hold V to talk'
     refresh()
+  }
+  function talk(on) {
+    talking = on
+    if (on && !supported) problem = 'Voice needs localhost or Join-Voice.cmd.'
+    if (on && !stream && !waiting && key && supported) join()
+    transmit()
   }
   function meter(media) {
     const input = context.createMediaStreamSource(media),
@@ -75,13 +80,23 @@ const voiceChat = (() => {
     }
   }
   setInterval(() => {
-    if (!stream) return
-    sprites.get(id)?.label.classList.toggle('speaking', active && localMeter.speaking())
-    for (const p of peers.values()) {
-      const speaking = Boolean(p.meter?.speaking())
-      sprites.get(p.id)?.label.classList.toggle('speaking', speaking)
-      p.button.classList.toggle('speaking', speaking)
+    const talking = []
+    const mine = sprites?.get(id)
+    if (stream && mine) {
+      if (active && localMeter.speaking()) talking.push(mine)
+      for (const p of peers.values())
+        if (p.meter?.speaking() && sprites.get(p.id)) talking.push(sprites.get(p.id))
     }
+    speakers.replaceChildren(
+      ...talking.map((pilot) => {
+        const row = document.createElement('div')
+        row.innerHTML = icons.off.replace('<path d="M4 3l16 18"/>', '')
+        row.append(pilot.label.textContent)
+        row.style.color = channel === 'all' ? '#ffa63d' : pilot.team ? '#ff7697' : '#53f4e1'
+        return row
+      }),
+    )
+    if (problem) speakers.append(problem)
   }, 100)
   function remove(p) {
     peers.delete(p.session)
@@ -89,23 +104,19 @@ const voiceChat = (() => {
     p.audio.pause()
     p.audio.srcObject = null
     p.meter?.close()
-    p.button.remove()
-    sprites.get(p.id)?.label.classList.remove('speaking')
   }
   function stop() {
     generation++
     session = null
     waiting = false
-    transmit(false)
+    active = false
     for (const p of peers.values()) remove(p)
-    sprites?.get(id)?.label.classList.remove('speaking')
     stream?.getTracks().forEach((t) => t.stop())
     stream = null
     localMeter?.close()
     localMeter = null
     context?.close()
     context = null
-    resume.hidden = true
     refresh()
   }
   async function post(body) {
@@ -120,24 +131,23 @@ const voiceChat = (() => {
   function leave() {
     const notify = key && stream
     stop()
-    if (notify) post({ channel: 'off' }).catch(() => {})
+    return notify ? post({ channel: 'off' }).catch(() => {}) : Promise.resolve()
   }
+  // Browsers may block audio until the player clicks or presses a key.
   function play(p) {
-    p.audio.play().catch(() => {
-      if (peers.has(p.session)) resume.hidden = false
-    })
+    p.audio.play().catch(() => {})
   }
-  resume.onclick = () => {
+  function resume() {
     context?.resume()
-    resume.hidden = true
     for (const p of peers.values()) play(p)
   }
+  window.addEventListener('pointerdown', resume)
   function send(p, kind, value) {
     if (peers.get(p.session) !== p) return
     return post({ kind, value, from: session, to: p.session })
   }
   function failed(p) {
-    if (peers.has(p.session)) status.textContent = 'Voice link failed. Leave and rejoin voice.'
+    if (peers.has(p.session)) problem = 'Voice link failed. Switch mic off and on.'
   }
   function add(info) {
     const pc = new RTCPeerConnection({
@@ -147,22 +157,10 @@ const voiceChat = (() => {
       ...info,
       pc,
       audio: new Audio(),
-      button: document.createElement('button'),
       queue: [],
       chain: Promise.resolve(),
     }
     peers.set(p.session, p)
-    const render = () => {
-      p.audio.muted = muted.has(p.id)
-      p.button.textContent = (p.audio.muted ? 'Unmute ' : 'Mute ') + p.name
-    }
-    p.button.onclick = () => {
-      if (muted.has(p.id)) muted.delete(p.id)
-      else muted.add(p.id)
-      render()
-    }
-    render()
-    el('listeners').append(p.button)
     pc.onconnectionstatechange = refresh
     pc.ontrack = (e) => {
       if (!peers.has(p.session)) return
@@ -192,7 +190,7 @@ const voiceChat = (() => {
       for (const p of peers.values())
         if (!data.peers.some((o) => o.session === p.session)) remove(p)
       for (const info of data.peers) if (!peers.has(info.session)) add(info)
-      refresh()
+      transmit()
     })
     source.addEventListener('signal', (e) => {
       const msg = JSON.parse(e.data),
@@ -220,6 +218,7 @@ const voiceChat = (() => {
   async function join() {
     const request = ++generation
     waiting = true
+    problem = ''
     refresh()
     try {
       context = new AudioContext()
@@ -241,51 +240,63 @@ const voiceChat = (() => {
     } catch (err) {
       if (request !== generation) return
       leave()
-      status.textContent =
+      problem =
         err.name === 'NotAllowedError'
           ? 'Mic permission denied. Allow access to use voice.'
           : 'Voice unavailable. Check your microphone and server.'
+      refresh()
     }
   }
-  function select(next) {
-    if (next === channel) return
-    // Switching audiences requires a fresh opt-in.
-    leave()
-    channel = next
-    refresh()
+  async function switchChannel() {
+    if (!key || waiting) return
+    const joined = Boolean(stream)
+    await leave()
+    channel = channel === 'team' ? 'all' : 'team'
+    if (joined) await join()
+    else refresh()
   }
-  team.onclick = () => select('team')
-  all.onclick = () => select('all')
-  mic.onclick = () => (stream ? leave() : join())
-  talk.onpointerdown = (e) => {
-    talk.setPointerCapture(e.pointerId)
-    transmit(true)
+  mic.onclick = () => {
+    mic.blur()
+    talk(!talking)
   }
-  talk.onlostpointercapture = talk.onpointerup = talk.onpointercancel = () => transmit(false)
+  const modified = (e) => e.repeat || e.ctrlKey || e.metaKey || e.altKey
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && session)
-      transmit(true)
+    resume()
+    if (!key || modified(e)) return
+    if (e.code === 'KeyV') talk(talkMode === 'hold' || !talking)
+    if (e.code === 'KeyB') switchChannel()
   })
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'KeyV') transmit(false)
+    if (e.code === 'KeyV' && talkMode === 'hold') talk(false)
   })
-  window.addEventListener('blur', () => transmit(false))
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) transmit(false)
+  window.addEventListener('blur', () => {
+    if (talkMode === 'hold') talk(false)
   })
+  document.addEventListener('visibilitychange', transmit)
   window.addEventListener('pagehide', leave)
   return {
     openMatch: window.onlineMatch?.open,
+    get mode() {
+      return talkMode
+    },
+    setMode(next) {
+      talkMode = next
+      talk(false)
+      try {
+        localStorage.setItem('voiceMode', next)
+      } catch {}
+    },
     attach,
     connect(k, i, s) {
       key = k
       id = i
       sprites = s
-      el('voice').hidden = false
+      mic.hidden = false
       refresh()
     },
     disconnect() {
       key = null
+      talking = false
       stop()
       muted.clear()
     },

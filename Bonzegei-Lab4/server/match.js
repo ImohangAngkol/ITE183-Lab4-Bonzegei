@@ -37,6 +37,7 @@ function spawn(p, now) {
     z: TOP / 2,
     vx: 0,
     vz: 0,
+    clientAt: 0,
     vy: 0,
     angle: p.team ? Math.PI : 0,
     hp: 3,
@@ -112,6 +113,19 @@ class Match {
       p.vx -= Math.sin(p.angle) * roll * 60
       p.vy += Math.cos(p.angle) * roll * 60
     }
+    // The pilot's own browser leads its movement. Jumps faster than a ship can fly are ignored.
+    if (q.has('x')) {
+      const to = {
+        x: clamp(q.get('x'), 18, W - 18),
+        y: clamp(q.get('y'), 18, H - 18),
+        z: clamp(q.get('z'), 18, TOP - 18),
+      }
+      const reach = 500 + 2500 * Math.min(1, (now - (p.clientAt || now)) / 1000)
+      if (distance(p, to) <= reach) {
+        Object.assign(p, to)
+        p.clientAt = now
+      }
+    }
     p.fire = q.has('fire')
     if (p.fire && now >= p.shot) p.pending = true
     p.until = now + 500
@@ -132,11 +146,16 @@ class Match {
     const pace = p.ready - now > 1800 ? 24 : 15
     const scale = d > 0.01 ? pace / d : 0
     const blend = scale ? 0.12 : 0.045 // keep in step with predict() in the client
+    const led = p.clientAt && now - p.clientAt < 500
     for (const [v, axis, want] of [
       ['vx', 'x', dx],
       ['vy', 'y', dy],
       ['vz', 'z', dz],
     ]) {
+      if (led) {
+        p[v] = 0
+        continue
+      }
       p[v] += (want * scale - p[v]) * blend
       if (Math.abs(p[v]) < 0.02) p[v] = 0
       p[axis] += p[v]

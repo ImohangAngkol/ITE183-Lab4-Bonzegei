@@ -68,7 +68,7 @@ docs/     screenshot
 
 ## Controls
 
-Click the arena to capture the mouse, and press Esc to release it. Move the mouse to aim and click to shoot. W and S fly forward and back along your aim, so aim up or down to change altitude. A and D strafe, and Space boosts. The mini-map at the bottom left shows all pilots, with arrows for those above or below you.
+Click the arena to capture the mouse, move to aim and click to fire. WASD flies, Space boosts and Q/E barrel roll. V talks (hold or on/off, chosen in settings), B switches team/all voice, Tab shows scores and Esc opens settings.
 
 Boost lasts 0.3 seconds and recharges in 3 seconds. Six asteroids block both ships and shots. Friendly fire is off.
 
@@ -114,3 +114,7 @@ For a quick visual demo, join from two windows. Fly Cyan straight across the cen
 | `ERR_SSL_PROTOCOL_ERROR`           | Paste the complete address starting with `http://` and ending in `:8183/`.                 |
 | A classmate's connection times out | Confirm both laptops share the same LAN or VPN and double-check the host address and port. |
 | An older game version appears      | Restart the host server after updating the files, then press Ctrl+F5 in each browser.      |
+
+## Credits
+
+["Nebula skybox 16k"](https://sketchfab.com/3d-models/nebula-skybox-16k-0d1e380993a842e6a0111f09c5cb6bdc) by [Jungle Jim](https://sketchfab.com/jungle_jim), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The texture was extracted from the GLB and is shown dimmed.

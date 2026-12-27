@@ -11,6 +11,7 @@ const files = {
   '/': 'index.html',
   '/styles.css': 'styles.css',
   '/three.min.js': 'three.min.js',
+  '/skybox.jpg': 'skybox.jpg',
   '/game.js': 'game.js',
 }
 const port = Number(process.env.PORT) || 8183
@@ -23,9 +24,11 @@ const server = http.createServer((req, res) => {
       'Content-Type',
       path === '/'
         ? 'text/html; charset=utf-8'
-        : path.endsWith('.css')
-          ? 'text/css'
-          : 'text/javascript',
+        : path.endsWith('.jpg')
+          ? 'image/jpeg'
+          : path.endsWith('.css')
+            ? 'text/css'
+            : 'text/javascript',
     )
     return res.end(readFileSync(__dirname + '/../public/' + files[path]))
   }

@@ -12,6 +12,7 @@ const files = {
   '/': 'index.html',
   '/styles.css': 'styles.css',
   '/three.min.js': 'three.min.js',
+  '/skybox.jpg': 'skybox.jpg',
   '/game.js': 'game.js',
   '/voice.js': 'voice.js',
 }
@@ -26,9 +27,11 @@ http
         'Content-Type',
         path === '/'
           ? 'text/html; charset=utf-8'
-          : path.endsWith('.css')
-            ? 'text/css'
-            : 'text/javascript',
+          : path.endsWith('.jpg')
+            ? 'image/jpeg'
+            : path.endsWith('.css')
+              ? 'text/css'
+              : 'text/javascript',
       )
       return res.end(readFileSync(__dirname + '/../public/' + files[path]))
     }
