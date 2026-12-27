@@ -1,0 +1,302 @@
+/* The arena and everything drawn over it during play. */
+#arena {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+}
+#arena > canvas:not(#map),
+#labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#labels,
+#warp,
+#aim-box,
+#aim-cross,
+#hurt,
+#event,
+#notice,
+#speakers,
+#health,
+.bar {
+  pointer-events: none;
+}
+#labels span {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-weight: 500;
+  font-size: 13px;
+  white-space: pre;
+  text-shadow: 0 1px 4px black;
+}
+#notice {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 300;
+  text-shadow: 0 2px 12px black;
+  animation: fade 0.4s;
+}
+#event {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px black;
+}
+
+/* Scoreboard: bare numbers with a thin team rule */
+.bar {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 40px;
+  text-shadow: 0 1px 8px black;
+}
+.team {
+  display: grid;
+  grid-template-columns: 90px 40px;
+  align-items: center;
+  row-gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--cyan);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  font-size: 13px;
+}
+.team span {
+  grid-row: 2;
+  grid-column: 1;
+  letter-spacing: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+.team strong {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  text-align: right;
+  font-weight: 300;
+  font-size: 40px;
+  letter-spacing: 0;
+}
+.team:last-child {
+  grid-template-columns: 40px 90px;
+  border-color: var(--rose);
+  text-align: right;
+}
+.team:last-child span {
+  grid-column: 2;
+}
+.team:last-child strong {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  text-align: left;
+}
+.team span.alert {
+  color: #ffd36c;
+  animation: blink 0.8s infinite alternate;
+}
+
+/* Health: thin segmented line with a soft shade behind for contrast */
+#health {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  width: min(360px, 40vw);
+  height: 6px;
+}
+#health::before {
+  content: '';
+  position: absolute;
+  inset: -46px -80px -24px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(3 5 10 / 0.75), transparent);
+}
+#health::after {
+  content: 'Hull  ' attr(data-hp);
+  white-space: pre;
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-shadow: 0 1px 6px black;
+}
+#health i {
+  flex: 1;
+  border-radius: 1px;
+  background: var(--team);
+  transition: background 0.4s;
+}
+#health i.lost {
+  background: rgb(255 255 255 / 0.18);
+}
+
+#map {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 230px;
+}
+
+/* Boost: a square tank, filled with team-colored liquid */
+#boost {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 2;
+  width: 72px;
+  height: 72px;
+  border: 2px solid var(--team);
+  border-radius: 4px;
+  background: rgb(8 10 18 / 0.7);
+  overflow: hidden;
+  pointer-events: none;
+  transition: box-shadow 0.2s;
+}
+#boost.ready {
+  box-shadow: 0 0 14px var(--team);
+}
+#boost svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#boost .pool,
+#boost .stream,
+#boost .drops {
+  fill: var(--team);
+}
+#boost .empty-icon {
+  fill: var(--team);
+  opacity: 0.45;
+}
+#boost .full-icon {
+  fill: #080a12;
+}
+
+/* Mic: state icon, audience icon and channel name in one pill */
+#mic {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 16px 0 13px;
+  border-radius: 20px;
+  color: #7d879c;
+  font-weight: 500;
+  font-size: 14px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+#mic:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+#mic[data-channel='team'] {
+  color: var(--team);
+}
+#mic[data-channel='all'] {
+  color: #ffa63d;
+}
+#mic.live {
+  border-color: currentColor;
+  background: rgb(8 10 18 / 0.8);
+}
+#mic svg {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+#mic svg + svg {
+  padding-left: 9px;
+  width: 29px;
+  border-left: 1px solid var(--line);
+}
+
+#speakers {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  z-index: 2;
+  font-weight: 500;
+}
+#speakers div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  margin-bottom: 6px;
+  animation: slide 0.25s;
+}
+#speakers svg {
+  width: 24px;
+  height: 18px;
+}
+
+/* Aiming: the square stays put, the cross marks where shots will go */
+#aim-box,
+#aim-cross {
+  position: absolute;
+  left: 50%;
+  opacity: 0.5;
+}
+#aim-box {
+  top: 46.5%; /* where the cross rests when nothing is in the way */
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  border: 3px solid #9aa0ab;
+  transition: border-color 0.1s;
+}
+#aim-box.on-target {
+  border-color: #3dff7a;
+}
+#aim-cross {
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  background:
+    linear-gradient(#fff, #fff) center / 100% 3px no-repeat,
+    linear-gradient(#fff, #fff) center / 3px 100% no-repeat;
+}
+#hurt {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 110px #ff2d55;
+}
+
+@media (max-width: 800px) {
+  .bar {
+    gap: 16px;
+    zoom: 0.75;
+  }
+  #map {
+    width: 150px;
+  }
+}

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bonzegei | Capture the Flag</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/hud.css" />
+    <link rel="stylesheet" href="css/screens.css" />
+  </head>
+  <body>
+    <main>
+      <div class="bar">
+        <div class="team">CYAN <span id="f0">HOME</span><strong id="s0">0</strong></div>
+        <div class="team">ROSE <span id="f1">HOME</span><strong id="s1">0</strong></div>
+      </div>
+      <div id="arena">
+        <canvas width="1728" height="972"></canvas>
+        <canvas id="warp" width="576" height="324"></canvas>
+        <div id="labels"></div>
+        <canvas id="map" width="288" height="162" hidden></canvas>
+        <div id="aim-box" hidden></div>
+        <div id="aim-cross" hidden></div>
+        <div id="hurt"></div>
+        <div id="event"></div>
+        <form>
+          <h1>BONZEGEI</h1>
+          <h2>Choose your call sign</h2>
+          <p hidden>
+            Steal the enemy flag and bring it back while your own flag is home. Three hits tag a
+            pilot. Press Esc in-game for controls and settings.
+          </p>
+          <input
+            maxlength="16"
+            placeholder="Pilot name"
+            aria-label="Pilot name"
+            required
+            autocomplete="off"
+          /><button>Join a team</button>
+        </form>
+        <div id="notice" hidden></div>
+      </div>
+      <button id="mic" aria-label="Voice chat" hidden></button>
+      <div id="health" role="img" hidden><i></i><i></i><i></i></div>
+      <div id="speakers" role="status"></div>
+      <div id="boost" role="img" aria-label="Boost ready" hidden>
+        <svg viewBox="0 0 64 64">
+          <defs>
+            <path id="bolt" d="M36 10 18 36h11l-3 18 20-28H34z" />
+            <clipPath id="boost-fill"><path class="liquid" /></clipPath>
+          </defs>
+          <use href="#bolt" class="empty-icon" />
+          <rect class="stream" x="44.5" y="0" width="5" height="0" />
+          <path class="liquid pool" />
+          <use href="#bolt" class="full-icon" clip-path="url(#boost-fill)" />
+          <g class="drops">
+            <circle r="1.6" /><circle r="1.6" /><circle r="1.2" /><circle r="1.2" />
+          </g>
+        </svg>
+      </div>
+      <div id="menu" hidden>
+        <section>
+          <div data-page="main">
+            <h2>Menu</h2>
+            <nav>
+              <button type="button" data-open="settings">Settings</button>
+              <button type="button" data-open="controls">Controls</button>
+              <button type="button" data-open="credits">Credits</button>
+            </nav>
+          </div>
+          <div data-page="settings" hidden>
+            <h2>Settings</h2>
+            <fieldset class="sound">
+              <legend>Sound</legend>
+              <label class="slider">
+                <span>Music</span>
+                <input type="range" min="0" max="100" step="5" data-volume="music" />
+                <output></output>
+              </label>
+              <label class="slider">
+                <span>Movement</span>
+                <input type="range" min="0" max="100" step="5" data-volume="movement" />
+                <output></output>
+              </label>
+              <label class="slider">
+                <span>Effects</span>
+                <input type="range" min="0" max="100" step="5" data-volume="effects" />
+                <output></output>
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend>Voice (V key)</legend>
+              <label><input type="radio" name="talk" value="hold" /> Hold V to talk</label>
+              <label
+                ><input type="radio" name="talk" value="toggle" /> Press V to turn mic on/off</label
+              >
+            </fieldset>
+          </div>
+          <div data-page="controls" hidden>
+            <h2>Controls</h2>
+            <div class="controls">
+            <figure class="fly">
+              <div><img src="assets/keys/w.svg" alt="W" class="up" /><img src="assets/keys/a.svg" alt="A" /><img src="assets/keys/s.svg" alt="S" /><img src="assets/keys/d.svg" alt="D" /></div>
+              <figcaption>Fly</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/move.svg" alt="move" class="mouse" /></div>
+              <figcaption>Aim</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/click.svg" alt="Left click" class="mouse" /></div>
+              <figcaption>Fire</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/space_lg.svg" alt="Space" class="wide" /></div>
+              <figcaption>Boost</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/q.svg" alt="Q" /><img src="assets/keys/e.svg" alt="E" /></div>
+              <figcaption>Roll</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/v.svg" alt="V" /></div>
+              <figcaption>Talk</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/b.svg" alt="B" /></div>
+              <figcaption>Team / All</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/tab.svg" alt="Tab" /></div>
+              <figcaption>Scores</figcaption>
+            </figure>
+            <figure>
+              <div><img src="assets/keys/escape.svg" alt="Esc" /></div>
+              <figcaption>Menu</figcaption>
+            </figure>
+            </div>
+          </div>
+          <div data-page="credits" hidden>
+            <h2>Credits</h2>
+            <ul>
+            <li>
+              <span>Rose ship</span>
+              <a href="https://sketchfab.com/3d-models/pixel-low-poly-spaceship-3-8d54be9049ca4aa99041a0936b8e6db2" target="_blank" rel="noopener noreferrer">Pixel Low Poly Spaceship 3</a>
+              <small>by <a href="https://sketchfab.com/tony_zerobudgetgames" target="_blank" rel="noopener noreferrer">Tony</a></small>
+            </li>
+            <li>
+              <span>Cyan ship</span>
+              <a href="https://sketchfab.com/3d-models/pixel-low-poly-spaceship-eaad1ae4bf6a43fd9f3a80400dacbbfd" target="_blank" rel="noopener noreferrer">Pixel Low Poly Spaceship</a>
+              <small>by <a href="https://sketchfab.com/tony_zerobudgetgames" target="_blank" rel="noopener noreferrer">Tony</a></small>
+            </li>
+            <li>
+              <span>Skybox</span>
+              <a href="https://sketchfab.com/3d-models/free-skybox-space-nebula-fa5c19c4f7cc4525a24b99425bd520c8" target="_blank" rel="noopener noreferrer">FREE - SkyBox Space Nebula</a>
+              <small>by <a href="https://sketchfab.com/paul_paul_paul" target="_blank" rel="noopener noreferrer">Paul</a></small>
+            </li>
+            <li>
+              <span>Asteroids</span>
+              <a href="https://sketchfab.com/3d-models/asteroids-low-poly-791ccef91d3f46dd97997604fc7364a4" target="_blank" rel="noopener noreferrer">Asteroids - Low Poly</a>
+              <small>by <a href="https://sketchfab.com/Jacobs_Development" target="_blank" rel="noopener noreferrer">Jacobs Development</a></small>
+            </li>
+            <li>
+              <span>Music</span>
+              <a href="https://pixabay.com/sound-effects/film-special-effects-ambient-soundscapes-002-space-atmosphere-303241/" target="_blank" rel="noopener noreferrer">Ambient soundscapes 002 (space atmosphere)</a>
+              <small>by <a href="https://pixabay.com/users/audiopapkin-14728698/" target="_blank" rel="noopener noreferrer">AudioPapkin</a></small>
+            </li>
+            <li>
+              <span>Movement sound</span>
+              <a href="https://pixabay.com/sound-effects/film-special-effects-space-rumble-29970/" target="_blank" rel="noopener noreferrer">Space rumble</a>
+              <small>by <a href="https://pixabay.com/users/freesound_community-46691455/" target="_blank" rel="noopener noreferrer">devy32</a></small>
+            </li>
+            <li>
+              <span>Control icons</span>
+              <a href="https://rhosgfx.itch.io/vector-keyboard-controls" target="_blank" rel="noopener noreferrer">Vector Keyboard Controls</a>
+              <small>by <a href="https://rhosgfx.itch.io" target="_blank" rel="noopener noreferrer">RhosGFX</a></small>
+            </li>
+            </ul>
+          </div>
+          <button type="button" data-open="main" class="back" hidden>Back</button>
+          <small>Press Esc or click outside to return</small>
+        </section>
+      </div>
+      <table hidden>
+        <caption></caption>
+        <thead>
+          <tr>
+            <th>Pilot</th>
+            <th>Captures</th>
+            <th>Returns</th>
+            <th>Tags</th>
+            <th>Points</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+    <script src="vendor/three.min.js"></script>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

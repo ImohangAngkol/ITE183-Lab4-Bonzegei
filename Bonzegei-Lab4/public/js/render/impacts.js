@@ -1,0 +1,117 @@
+// Explosions where bolts strike asteroids: a flash, fire, a dust cloud and flying rock chips.
+import { WORLD_DEPTH, WORLD_WIDTH } from '../shared/constants.js'
+import { session } from '../state.js'
+import { scene } from './stage.js'
+
+const MAX_PARTICLES = 500 // the oldest are replaced first
+
+// A soft round puff. A lumpy one breaks up the outline for smoke and dust.
+function puffTexture(lumps) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const context = canvas.getContext('2d')
+  const blob = (x, y, radius, alpha) => {
+    const fill = context.createRadialGradient(x, y, 0, x, y, radius)
+    fill.addColorStop(0, `rgba(255,255,255,${alpha})`)
+    fill.addColorStop(1, 'rgba(255,255,255,0)')
+    context.fillStyle = fill
+    context.fillRect(0, 0, 64, 64)
+  }
+  if (!lumps) blob(32, 32, 32, 1)
+  for (let i = 0; i < lumps; i++) {
+    const angle = (i / lumps) * Math.PI * 2
+    blob(32 + Math.cos(angle) * 13, 32 + Math.sin(angle) * 13, 12 + Math.random() * 7, 0.6)
+  }
+  return new THREE.CanvasTexture(canvas)
+}
+
+const soft = puffTexture(0)
+const lumpy = puffTexture(9)
+const chipShape = new THREE.TetrahedronGeometry(1)
+
+// life in ms, speed in units per second, size from start to end, drag per second.
+const KINDS = {
+  flash: { count: 1, life: 140, speed: 0, size: [60, 190], colors: ['#fff6d5'], glow: true },
+  fire: { count: 12, life: 420, speed: 190, size: [34, 80], colors: ['#ffd34d', '#ff8a1f', '#ff4310'], glow: true, drag: 4 },
+  embers: { count: 16, life: 650, speed: 420, size: [11, 2], colors: ['#ffe08a', '#ff7a1a'], glow: true, drag: 2 },
+  dust: { count: 10, life: 1300, speed: 110, size: [40, 150], colors: ['#8d8793', '#6f6459', '#a49a8c'], opacity: 0.6, drag: 2.5 },
+  chips: { count: 9, life: 900, speed: 260, size: [8, 4], colors: ['#77707f', '#59515f'], chip: true, drag: 0.8 },
+}
+
+const particles = []
+const spare = { true: [], false: [] } // unused objects, by "is it a rock chip"
+const seen = new Set() // impacts already drawn
+
+function createObject(kind) {
+  if (kind.chip) {
+    return new THREE.Mesh(chipShape, new THREE.MeshStandardMaterial({ flatShading: true }))
+  }
+  return new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }))
+}
+
+function retire(particle) {
+  scene.remove(particle.object)
+  spare[Boolean(particle.kind.chip)].push(particle.object)
+}
+
+function emit(kind, origin, normal, scale) {
+  if (particles.length >= MAX_PARTICLES) retire(particles.shift())
+  const object = spare[Boolean(kind.chip)].pop() ?? createObject(kind)
+  const color = kind.colors[Math.floor(Math.random() * kind.colors.length)]
+  object.material.color.set(color)
+  if (!kind.chip) {
+    object.material.map = kind === KINDS.dust || kind === KINDS.fire ? lumpy : soft
+    object.material.blending = kind.glow ? THREE.AdditiveBlending : THREE.NormalBlending
+    object.material.rotation = Math.random() * Math.PI * 2
+    object.material.needsUpdate = true
+  }
+  // Spray in every direction, biased away from the rock's surface.
+  const velocity = new THREE.Vector3()
+    .randomDirection()
+    .addScaledVector(normal, 1.1)
+    .normalize()
+    .multiplyScalar(scale * kind.speed * (0.35 + Math.random() * 0.65))
+  object.position.copy(origin).addScaledVector(normal, 8)
+  object.scale.setScalar(scale * kind.size[0])
+  scene.add(object)
+  particles.push({ kind, object, velocity, scale, age: 0, life: kind.life * (0.7 + Math.random() * 0.3) })
+}
+
+/** at is a map position; (nx, ny, nz) points out of the rock that was hit. */
+export function explode({ x, y, z, nx, ny, nz, breaks }) {
+  const scale = breaks ? 2 : 1 // a rock breaking apart goes off bigger
+  const origin = new THREE.Vector3(x - WORLD_WIDTH / 2, z, y - WORLD_DEPTH / 2)
+  const normal = new THREE.Vector3(nx, nz, ny)
+  for (const kind of Object.values(KINDS)) {
+    for (let i = 0; i < kind.count; i++) emit(kind, origin, normal, scale)
+  }
+}
+
+function animate(particle, dt) {
+  const { kind, object, velocity, life, scale } = particle
+  const t = particle.age / life
+  velocity.multiplyScalar(Math.exp((-(kind.drag || 0) * dt) / 1000))
+  object.position.addScaledVector(velocity, dt / 1000)
+  object.scale.setScalar(scale * (kind.size[0] + (kind.size[1] - kind.size[0]) * Math.sqrt(t)))
+  if (kind.chip) {
+    object.rotation.x += dt * 0.012
+    object.rotation.y += dt * 0.009
+  } else {
+    object.material.opacity = (kind.opacity || 1) * (1 - t * t)
+  }
+}
+
+export function drawImpacts(dt) {
+  for (const impact of session.snapshot.impacts ?? []) {
+    if (seen.has(impact.n)) continue
+    seen.add(impact.n)
+    if (seen.size > 200) seen.delete(seen.values().next().value)
+    explode(impact)
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const particle = particles[i]
+    particle.age += dt
+    if (particle.age < particle.life) animate(particle, dt)
+    else retire(...particles.splice(i, 1))
+  }
+}

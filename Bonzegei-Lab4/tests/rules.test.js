@@ -1,0 +1,80 @@
+// Checks the game rules. No server needed.
+import assert from 'node:assert/strict'
+import { BASES as bases, WORLD_CEILING } from '../public/js/shared/constants.js'
+import { rocks } from '../server/game/arena.js'
+import { Match } from '../server/game/match.js'
+const game = new Match()
+const a = game.add('Cyan', 0),
+  b = game.add('Rose', 0)
+assert.deepEqual([a.team, b.team], [0, 1])
+const move = (p, input, t) => game.input(p, new URLSearchParams(input), t)
+const place = (p, pos) =>
+  Object.assign(p, { x: pos.x, y: pos.y, z: pos.z ?? WORLD_CEILING / 2, vx: 0, vy: 0, until: 0 })
+place(a, bases[1])
+place(b, bases[0])
+game.tick(2000)
+assert.equal(game.flags[0].carrier, b.id)
+assert.equal(game.flags[1].carrier, a.id)
+place(a, bases[0])
+place(b, { x: 3000, y: 300 })
+game.tick(2033)
+assert.equal(a.captures, 0)
+game.drop(b, 2050)
+place(b, { x: 3900, y: 300 })
+place(a, { x: 3000, y: 300 })
+game.tick(2066)
+assert.equal(a.returns, 1)
+for (let i = 0; i < 3; i++) {
+  place(a, bases[1])
+  game.tick(2100 + i * 100)
+  place(a, bases[0])
+  game.tick(2133 + i * 100)
+}
+assert.equal(a.points, 340)
+assert.equal(game.scores[0], 3)
+assert.equal(game.frame(2333).countdown, 5)
+game.tick(7400)
+assert.equal(a.points, 0)
+assert.deepEqual(game.scores, [0, 0])
+place(b, bases[0])
+game.tick(9000)
+place(b, { x: a.x + 242, y: a.y })
+for (let i = 0; i < 35; i++) {
+  const now = 9100 + 34 * i
+  move(a, 'fire=1', now)
+  game.tick(now)
+}
+assert.equal(a.points, 25)
+assert.equal(b.hp, 0)
+assert(game.flags[0].drop > 0)
+game.tick(14000)
+assert.equal(b.hp, 3)
+assert(game.frame(14000).players[1].shield)
+game.tick(21000)
+assert.equal(game.flags[0].drop, 0)
+const wall = rocks[0]
+place(a, { x: wall.x - wall.r - 150, y: wall.y })
+place(b, { x: wall.x + wall.r + 150, y: wall.y })
+move(a, 'fire=1', 22000)
+for (let i = 0; i < 30; i++) game.tick(22000 + i * 34)
+assert.equal(b.hp, 3)
+move(a, 'forward=1&boost=1', 24000)
+for (let i = 0; i < 15; i++) game.tick(24000 + i * 33)
+assert(a.x <= rocks[0].x - rocks[0].r - 16)
+place(a, bases[1])
+game.tick(25000)
+game.remove(a, 25001)
+assert(game.flags[1].drop > 0)
+game.remove(b, 25002)
+assert.equal(game.flags[1].drop, 0)
+// A bolt already in flight follows the shooter's aim.
+const aimed = new Match()
+const shooter = aimed.add('Shooter', 0)
+place(shooter, { x: 2000, y: 600 })
+move(shooter, 'fire=1', 2000)
+aimed.tick(2000)
+move(shooter, 'yaw=0.5', 2010)
+aimed.tick(2033)
+const [bolt] = aimed.bullets
+assert(Math.abs(Math.atan2(bolt.y - shooter.y, bolt.x - shooter.x) - 0.5) < 1e-9)
+console.log('PASS flags, scoring, win, reset, shooting, respawn, cover and disconnect')
