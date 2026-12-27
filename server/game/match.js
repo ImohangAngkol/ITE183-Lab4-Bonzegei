@@ -21,7 +21,7 @@ import { applyInput, freshStats, heading, movePilot, separatePilots, spawn } fro
 
 const FIRE_INTERVAL_MS = 200
 const BULLET_SUBSTEPS = 4 // keeps fast shots from skipping past a ship
-const RESPAWN_MS = 3000
+const RESPAWN_MS = 5000
 const FLAG_REACH = 90
 const CAPTURE_REACH = 160 * MAP_SCALE // matches the size of the base rings
 const FLAG_RETURN_MS = 10000
@@ -243,6 +243,7 @@ export class Match {
     shooter.hits++
     if (--victim.hp !== 0) return
     victim.dead = now + RESPAWN_MS
+    victim.killer = shooterId
     shooter.kills++
     shooter.points += POINTS.tag
     this.drop(victim, now)
@@ -316,6 +317,7 @@ export class Match {
       captures: p.captures,
       shield: p.shield > now,
       respawn: Math.max(0, Math.ceil((p.dead - now) / 1000)),
+      killer: p.dead ? p.killer : undefined,
       cooldown: Math.max(0, p.ready - now),
     }))
     return {

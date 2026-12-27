@@ -1,4 +1,4 @@
-// Looping background music and the rumble of your ship moving.
+// Looping title and match music, and the rumble of your ship moving.
 import { getAudio, onUnlock, output } from './audio.js'
 import { BOOST_THRESHOLD } from './shared/constants.js'
 import { flight, self, session } from './state.js'
@@ -6,11 +6,14 @@ import { flight, self, session } from './state.js'
 const FULL_SPEED = 45 // cruising speed as predicted by the browser
 // Seconds of each file to use, skipping its silence and fades, and how long the loop overlaps.
 const TRACKS = {
+  title: { path: 'assets/audio/title.mp3', start: 0, end: 232, overlap: 6 },
   ambient: { path: 'assets/audio/ambient.mp3', start: 2, end: 86, overlap: 5 },
   rumble: { path: 'assets/audio/rumble.mp3', start: 1.2, end: 29, overlap: 2 },
 }
 
 let engine // { gain, source } once the rumble is playing
+let music // { title, match } volume controls, once audio is allowed
+let inMatch // which of the two is currently turned up
 
 // Copies the usable part of a clip, blending its end into its start so it repeats without a gap.
 function seamless(context, clip, { start, end, overlap }) {
@@ -47,12 +50,16 @@ onUnlock(() => {
   const context = getAudio()
   const report = (error) => console.error('Could not play sound', error)
 
-  const fadeIn = context.createGain()
-  fadeIn.gain.setValueAtTime(0, context.currentTime)
-  fadeIn.connect(output('music'))
-  startLoop(context, TRACKS.ambient, fadeIn)
-    .then(() => fadeIn.gain.setTargetAtTime(1, context.currentTime, 1.5))
-    .catch(report)
+  // Both tracks loop all the time; updateMusic decides which one is heard.
+  const silentBus = () => {
+    const bus = context.createGain()
+    bus.gain.value = 0
+    bus.connect(output('music'))
+    return bus
+  }
+  music = { title: silentBus(), match: silentBus() }
+  startLoop(context, TRACKS.title, music.title).catch(report)
+  startLoop(context, TRACKS.ambient, music.match).catch(report)
 
   const gain = context.createGain()
   gain.gain.value = 0
@@ -66,6 +73,15 @@ onUnlock(() => {
     if (document.hidden) gain.gain.setTargetAtTime(0, context.currentTime, 0.1)
   })
 })
+
+/** Called every frame: crossfades between the menu music and the match music. */
+export function updateMusic() {
+  if (!music || inMatch === Boolean(session.key)) return
+  inMatch = Boolean(session.key)
+  const now = getAudio().currentTime
+  music.title.gain.setTargetAtTime(inMatch ? 0 : 1, now, 0.8)
+  music.match.gain.setTargetAtTime(inMatch ? 1 : 0, now, 0.8)
+}
 
 /** Called every frame: the rumble grows louder and higher the faster you fly. */
 export function updateEngineSound() {

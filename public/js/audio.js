@@ -62,7 +62,29 @@ function sweep(from, to, seconds, type) {
   tone.stop(now + seconds)
 }
 
+// A burst of noise that gets duller as it dies away, over a falling thump.
+function explosion(loudness) {
+  if (!audio || loudness <= 0) return
+  const now = audio.currentTime
+  const length = 1.4
+  const buffer = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  const noise = audio.createBufferSource()
+  noise.buffer = buffer
+  const filter = audio.createBiquadFilter()
+  filter.frequency.setValueAtTime(2600, now)
+  filter.frequency.exponentialRampToValueAtTime(80, now + length)
+  const gain = audio.createGain()
+  gain.gain.setValueAtTime(0.5 * loudness, now)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + length)
+  noise.connect(filter).connect(gain).connect(buses.effects)
+  noise.start(now)
+  sweep(120, 25, 0.8, 'square')
+}
+
 export const sounds = {
+  explode: explosion,
   damaged: () => sweep(160, 40, 0.3, 'sawtooth'),
   hit: () => sweep(1400, 900, 0.08, 'square'),
   boost: () => sweep(90, 500, 0.45, 'sawtooth'),

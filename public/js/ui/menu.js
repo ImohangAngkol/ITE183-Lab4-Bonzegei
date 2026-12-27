@@ -42,7 +42,10 @@ function showPage(name, animate = true) {
     leaving.cancel()
     swapPage(name)
     menu.querySelector(`[data-page="${name}"]`).animate(
-      [{ opacity: 0, transform: `translateX(${-shift}px)` }, { opacity: 1, transform: 'none' }],
+      [
+        { opacity: 0, transform: `translateX(${-shift}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
       { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     )
   }
@@ -50,10 +53,11 @@ function showPage(name, animate = true) {
 
 const showPercent = (slider) => (slider.nextElementSibling.textContent = slider.value + '%')
 
-function showMenu(open) {
+/** "name" is the page to open on. */
+function showMenu(open, name = 'main') {
   menu.hidden = !open
   if (!open) return document.activeElement?.blur()
-  showPage('main', false)
+  showPage(name, false)
   releaseControls()
   for (const radio of menu.querySelectorAll('[name=talk]')) {
     radio.checked = radio.value === voiceChat.mode
@@ -65,11 +69,17 @@ function showMenu(open) {
 }
 
 export function initMenu() {
+  // The icons on the call sign and lobby screens open a single page.
+  for (const button of document.querySelectorAll('[data-shortcut]')) {
+    button.onclick = () => showMenu(true, button.dataset.shortcut)
+  }
   document.addEventListener('pointerlockchange', () => {
     if (!isPointerLocked()) unlockedAt = performance.now()
     showMenu(!isPointerLocked() && Boolean(session.key))
   })
   window.addEventListener('keydown', (e) => {
+    // Outside a game there is no main page or mouse capture: Esc just closes.
+    if (e.key === 'Escape' && !session.key) return showMenu(false)
     // Ignore the Esc press that has just released the mouse.
     if (e.key === 'Escape' && session.key && performance.now() - unlockedAt > 300) {
       // Esc steps back from a page before it closes the menu.
@@ -90,6 +100,11 @@ export function initMenu() {
   menu.onclick = (e) => {
     if (e.target.closest('[data-leave]')) return location.reload() // closes the connection
     const link = e.target.closest('[data-open]')
+    if (!session.key) {
+      // Back and the dimmed area both close the panel.
+      if (link || e.target === menu) showMenu(false)
+      return
+    }
     if (link) return showPage(link.dataset.open)
     if (e.target !== menu) return
     showMenu(false)

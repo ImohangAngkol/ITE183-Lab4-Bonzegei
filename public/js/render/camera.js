@@ -13,7 +13,38 @@ const direction = (yaw, pitch) =>
     Math.sin(yaw) * Math.cos(pitch),
   )
 
+let wreckView // where the camera stopped when your ship blew up
+
+/** While you are down the camera holds still, apart from the shock of the blast. */
+export function shakeWreckView() {
+  wreckView ??= camera.position.clone()
+  camera.position.copy(wreckView)
+  camera.position.x += (Math.random() - 0.5) * flight.shake
+  camera.position.y += (Math.random() - 0.5) * flight.shake
+}
+
+const WATCH_ANGLE = 0.65 // radians round from the nose: 0 is head-on, 1.57 is side-on
+const WATCH_DISTANCE = 300
+const WATCH_HEIGHT = 140 // higher looks down on the ship more steeply
+
+/** Looks back at another ship from above and ahead, off to one side. */
+export function watchShip(ship, yaw) {
+  wreckView = undefined
+  const at = ship.root.position
+  camera.position.set(
+    at.x + Math.cos(yaw + WATCH_ANGLE) * WATCH_DISTANCE,
+    at.y + WATCH_HEIGHT,
+    at.z + Math.sin(yaw + WATCH_ANGLE) * WATCH_DISTANCE,
+  )
+  camera.up.set(0, 1, 0)
+  camera.lookAt(at)
+  camera.fov = 60
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+}
+
 export function followShip(ship, pilot, dt) {
+  wreckView = undefined
   const { wantYaw, wantPitch, predicted, shake } = flight
   const speed = predicted?.speed || 0
   const up = direction(wantYaw, wantPitch + Math.PI / 2)

@@ -10,6 +10,7 @@ const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.js': 'text/javascript',
+  '.m4a': 'audio/mp4',
   '.mp3': 'audio/mpeg',
   '.svg': 'image/svg+xml',
 }

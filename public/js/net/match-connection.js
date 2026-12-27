@@ -1,4 +1,5 @@
 // Joins a match and receives its updates.
+import { announce, stopAnnouncer } from '../announcer.js'
 import { $ } from '../dom.js'
 import { buildWorld } from '../render/world.js'
 import { emptySnapshot, flight, session } from '../state.js'
@@ -25,12 +26,14 @@ export function joinMatch(params, onExit) {
     resetSamples()
     flight.predicted = null
     session.snapshot = emptySnapshot()
+    stopAnnouncer()
     resetControlSender()
   })
   // Back to the lobby when the game refuses us or the connection drops.
   const exit = (message) => {
     source.close()
     voiceChat.disconnect()
+    stopAnnouncer()
     session.key = null
     session.snapshot = emptySnapshot()
     clearSprites()
@@ -41,7 +44,9 @@ export function joinMatch(params, onExit) {
   source.addEventListener('rejected', (e) => exit(JSON.parse(e.data)))
   source.onerror = () => exit('Connection lost.')
   source.onmessage = (e) => {
+    const before = session.snapshot
     session.snapshot = JSON.parse(e.data)
+    announce(before, session.snapshot, session.id)
     record(session.snapshot)
     updateHud()
   }

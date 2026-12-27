@@ -1,11 +1,12 @@
 // The animation frame loop.
 import { $ } from '../dom.js'
 import { flight, session } from '../state.js'
-import { updateEngineSound } from '../soundscape.js'
+import { updateEngineSound, updateMusic } from '../soundscape.js'
 import { drawBoost } from '../ui/boost.js'
 import { drawMap } from '../ui/minimap.js'
 import { drawLabels } from '../ui/labels.js'
 import { drawBolts } from './bolts.js'
+import { drawBlasts } from './damage.js'
 import { drawFlags } from './flags.js'
 import { drawImpacts } from './impacts.js'
 import { drawShips } from './ships.js'
@@ -28,6 +29,7 @@ function draw(time) {
   drawSparks(time)
   drawShips(dt)
   drawBolts() // after the ships: your bolts follow this frame's aim
+  drawBlasts(dt)
   drawImpacts(dt)
   camera.updateMatrixWorld()
   drawLabels()
@@ -38,6 +40,7 @@ function draw(time) {
   map.hidden = !session.key
   drawMap()
   drawBoost(time)
+  updateMusic()
   updateEngineSound()
   renderer.render(scene, camera)
   requestAnimationFrame(draw)

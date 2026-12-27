@@ -7,7 +7,9 @@ import { BOOST_THRESHOLD, TEAM_COLORS } from '../shared/constants.js'
 import { flight, session, sprites } from '../state.js'
 import { updateCrosshair } from './aim.js'
 import { applyArrival, arrivalLeft, startArrival } from './arrival.js'
-import { followShip } from './camera.js'
+import { followShip, shakeWreckView } from './camera.js'
+import { destroyShip, drawDamage } from './damage.js'
+import { updateKillcam } from './killcam.js'
 import { glowSprite, makeShip } from './meshes.js'
 import { predict } from './prediction.js'
 import { place, scene } from './stage.js'
@@ -82,6 +84,8 @@ function drawShip(pilot, sprite, dt) {
   const ship = ships.get(pilot.id)
   const mine = pilot.id === session.id
   ship.root.visible = Boolean(pilot.hp)
+  if (!pilot.hp && ship.hp) destroyShip(ship, TEAM_COLORS[pilot.team])
+  ship.hp = pilot.hp
   // A new shield means the pilot has just spawned or respawned.
   if (pilot.hp && pilot.shield && !ship.shielded) {
     startArrival(ship, mine)
@@ -89,7 +93,11 @@ function drawShip(pilot, sprite, dt) {
   }
   ship.shielded = pilot.shield
   if (!pilot.hp) {
-    if (mine) releaseAim()
+    ship.lastAt = undefined
+    if (mine) {
+      releaseAim()
+      shakeWreckView()
+    }
     return
   }
   if (mine) steer(ship, pilot, dt)
@@ -117,6 +125,7 @@ function drawShip(pilot, sprite, dt) {
   // Last, so the camera stays put while the ship flies in past it.
   if (mine) applyArrival(ship, flight.yaw, flight.pitch)
   else applyArrival(ship, sprite.angle, pilot.pitch)
+  drawDamage(ship, pilot.hp, dt, mine)
 }
 
 export function drawShips(dt) {
@@ -128,4 +137,5 @@ export function drawShips(dt) {
     const sprite = sprites.get(pilot.id)
     if (sprite) drawShip(pilot, sprite, dt)
   }
+  updateKillcam(ships) // may take over the camera
 }

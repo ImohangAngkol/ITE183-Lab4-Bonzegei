@@ -1,6 +1,7 @@
 // Checks the game rules. No server needed.
 import assert from 'node:assert/strict'
 import { BASES as bases, WORLD_CEILING } from '../public/js/shared/constants.js'
+import { voiceLines } from '../public/js/shared/voice-lines.js'
 import { rocks } from '../server/game/arena.js'
 import { Match } from '../server/game/match.js'
 const game = new Match()
@@ -47,9 +48,9 @@ for (let i = 0; i < 35; i++) {
 assert.equal(a.points, 25)
 assert.equal(b.hp, 0)
 assert(game.flags[0].drop > 0)
-game.tick(14000)
+game.tick(16000)
 assert.equal(b.hp, 3)
-assert(game.frame(14000).players[1].shield)
+assert(game.frame(16000).players[1].shield)
 game.tick(21000)
 assert.equal(game.flags[0].drop, 0)
 const wall = rocks[0]
@@ -98,3 +99,55 @@ Object.assign(one, { x: rocks[small].x, y: rocks[small].y, z: rocks[small].z })
 arena.tick(1)
 assert.ok(apart(one, rocks[small]) < rocks[small].r, 'broken asteroid is passable')
 console.log('PASS collisions')
+
+// Voice lines: one per event for each team, driven by real match snapshots.
+const match = new Match()
+const cyan = match.add('Cyan', 0),
+  rose = match.add('Rose', 0)
+let now = 0
+let last = { players: [], flags: [] }
+const hear = () => {
+  match.tick((now += 33))
+  const next = structuredClone(match.frame(now))
+  const heard = [0, 1].map((team) => voiceLines(last, next, team))
+  last = next
+  return heard
+}
+const away = { x: 3000, y: 300 }
+place(cyan, away)
+place(rose, away)
+assert.deepEqual(hear(), [[], []], 'silent on the first snapshot')
+place(cyan, bases[1])
+assert.deepEqual(hear(), [['red-taken'], ['enemy-stolen']])
+place(cyan, away)
+hear()
+match.drop(cyan, now)
+assert.deepEqual(hear(), [[], []], 'silent when dropped')
+assert.deepEqual(hear(), [[], []], 'silent when picked up again')
+match.drop(cyan, now)
+place(cyan, { x: 3000, y: 2000 })
+hear()
+place(cyan, bases[1])
+now += 20000
+assert.deepEqual(hear(), [['red-taken'], ['enemy-stolen']], 'returned and stolen in one tick')
+place(cyan, bases[0])
+assert.deepEqual(hear(), [['red-captured'], ['enemy-captured']])
+place(cyan, away)
+place(rose, bases[0])
+assert.deepEqual(hear(), [['enemy-stolen'], ['blue-taken']])
+place(rose, bases[1])
+assert.deepEqual(hear(), [['enemy-captured'], ['blue-captured']])
+match.reset(now)
+assert.deepEqual(hear(), [[], []], 'silent on a new round')
+console.log('PASS voice lines')
+
+// The victim is told who destroyed them, for the kill camera.
+const duel = new Match()
+const hunter = duel.add('Hunter', 0),
+  prey = duel.add('Prey', 0)
+prey.hp = 1
+duel.damage(prey, hunter.id, 0)
+const seenBy = (pilot) => duel.frame(1).players.find((p) => p.id === pilot.id)
+assert.equal(seenBy(prey).killer, hunter.id)
+assert.equal(seenBy(hunter).killer, undefined)
+console.log('PASS kill camera')

@@ -72,7 +72,7 @@ Share the full HTTPS link, including the `#` code, only with invited players. Ev
 
 - **Capture:** fly over the enemy flag, then return to your base ring **while your own flag is home**.
 - **Combat:** three hits tag a pilot. Friendly fire is off.
-- **Respawn:** tagged pilots return after 3 seconds with a 1.5-second shield, which ends early if they fire or steal a flag.
+- **Respawn:** tagged pilots return after 5 seconds with a 1.5-second shield, which ends early if they fire or steal a flag.
 - **Dropped flags:** a flag stays where its carrier was tagged or disconnected. Defenders touch it to return it, or it returns by itself after 10 seconds.
 - **Carrying a flag:** you fly 20% slower with a narrower field of view.
 - **Boost:** lasts 1.2 seconds, then recharges for 15 seconds. The gauge at the bottom left shows its level.
@@ -155,4 +155,4 @@ docs/        screenshots
 
 [Vector Keyboard Controls](https://rhosgfx.itch.io/vector-keyboard-controls) by [RhosGFX](https://rhosgfx.itch.io), released under CC0 1.0.
 
-Music: [Ambient soundscapes 002 (space atmosphere)](https://pixabay.com/sound-effects/film-special-effects-ambient-soundscapes-002-space-atmosphere-303241/) by [AudioPapkin](https://pixabay.com/users/audiopapkin-14728698/). Movement sound: [Space rumble](https://pixabay.com/sound-effects/film-special-effects-space-rumble-29970/) by [devy32](https://pixabay.com/users/freesound_community-46691455/). Both are looped with a crossfade.
+Title and lobby music: [Ambient Sound, Space Ambient](https://pixabay.com/music/ambient-space-ambient-638873/) by [Sub_Clair](https://pixabay.com/users/sub_clair-55456531/). Match music: [Ambient soundscapes 002 (space atmosphere)](https://pixabay.com/sound-effects/film-special-effects-ambient-soundscapes-002-space-atmosphere-303241/) by [AudioPapkin](https://pixabay.com/users/audiopapkin-14728698/). Movement sound: [Space rumble](https://pixabay.com/sound-effects/film-special-effects-space-rumble-29970/) by [devy32](https://pixabay.com/users/freesound_community-46691455/). Both are looped with a crossfade.

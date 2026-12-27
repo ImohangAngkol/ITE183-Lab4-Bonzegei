@@ -3,7 +3,7 @@ import { WORLD_DEPTH, WORLD_WIDTH } from '../shared/constants.js'
 import { session } from '../state.js'
 import { scene } from './stage.js'
 
-const MAX_PARTICLES = 500 // the oldest are replaced first
+const MAX_PARTICLES = 900 // the oldest are replaced first
 
 // Raise for finer pixels, lower for chunkier ones.
 const PIXELS = 8 // texture width and height
@@ -38,10 +38,44 @@ const stepped = (value) => Math.ceil(value * STEPS) / STEPS
 // life in ms, speed in units per second, size from start to end, drag per second.
 const KINDS = {
   flash: { count: 1, life: 140, speed: 0, size: [60, 190], colors: ['#fff6d5'], glow: true },
-  fire: { count: 12, life: 420, speed: 190, size: [34, 80], colors: ['#ffd34d', '#ff8a1f', '#ff4310'], glow: true, drag: 4 },
-  embers: { count: 16, life: 650, speed: 420, size: [11, 2], colors: ['#ffe08a', '#ff7a1a'], glow: true, drag: 2 },
-  dust: { count: 10, life: 1300, speed: 110, size: [40, 150], colors: ['#8d8793', '#6f6459', '#a49a8c'], opacity: 0.6, drag: 2.5 },
-  chips: { count: 9, life: 900, speed: 260, size: [8, 4], colors: ['#77707f', '#59515f'], chip: true, drag: 0.8 },
+  fire: {
+    ragged: true,
+    count: 12,
+    life: 420,
+    speed: 190,
+    size: [34, 80],
+    colors: ['#ffd34d', '#ff8a1f', '#ff4310'],
+    glow: true,
+    drag: 4,
+  },
+  embers: {
+    count: 16,
+    life: 650,
+    speed: 420,
+    size: [11, 2],
+    colors: ['#ffe08a', '#ff7a1a'],
+    glow: true,
+    drag: 2,
+  },
+  dust: {
+    ragged: true,
+    count: 10,
+    life: 1300,
+    speed: 110,
+    size: [40, 150],
+    colors: ['#8d8793', '#6f6459', '#a49a8c'],
+    opacity: 0.6,
+    drag: 2.5,
+  },
+  chips: {
+    count: 9,
+    life: 900,
+    speed: 260,
+    size: [8, 4],
+    colors: ['#77707f', '#59515f'],
+    chip: true,
+    drag: 0.8,
+  },
 }
 
 const particles = []
@@ -60,13 +94,14 @@ function retire(particle) {
   spare[Boolean(particle.kind.chip)].push(particle.object)
 }
 
-function emit(kind, origin, normal, scale) {
+/** Launches one particle. "carry" is the velocity of whatever it came from. */
+export function emit(kind, origin, normal, scale, carry) {
   if (particles.length >= MAX_PARTICLES) retire(particles.shift())
   const object = spare[Boolean(kind.chip)].pop() ?? createObject(kind)
   const color = kind.colors[Math.floor(Math.random() * kind.colors.length)]
   object.material.color.set(color)
   if (!kind.chip) {
-    object.material.map = kind === KINDS.dust || kind === KINDS.fire ? ragged : solid
+    object.material.map = kind.ragged ? ragged : solid
     object.material.blending = kind.glow ? THREE.AdditiveBlending : THREE.NormalBlending
     object.material.needsUpdate = true
   }
@@ -76,10 +111,19 @@ function emit(kind, origin, normal, scale) {
     .addScaledVector(normal, 1.1)
     .normalize()
     .multiplyScalar(scale * kind.speed * (0.35 + Math.random() * 0.65))
+  velocity.y += kind.rise ?? 0
+  if (carry) velocity.addScaledVector(carry, kind.inherit ?? 1)
   object.position.copy(origin).addScaledVector(normal, 8)
   object.scale.setScalar(scale * kind.size[0])
   scene.add(object)
-  particles.push({ kind, object, velocity, scale, age: 0, life: kind.life * (0.7 + Math.random() * 0.3) })
+  particles.push({
+    kind,
+    object,
+    velocity,
+    scale,
+    age: 0,
+    life: kind.life * (0.7 + Math.random() * 0.3),
+  })
 }
 
 /** at is a map position; (nx, ny, nz) points out of the rock that was hit. */
@@ -97,7 +141,9 @@ function animate(particle, dt) {
   const t = particle.age / life
   velocity.multiplyScalar(Math.exp((-(kind.drag || 0) * dt) / 1000))
   object.position.addScaledVector(velocity, dt / 1000)
-  object.scale.setScalar(scale * (kind.size[0] + (kind.size[1] - kind.size[0]) * stepped(Math.sqrt(t))))
+  object.scale.setScalar(
+    scale * (kind.size[0] + (kind.size[1] - kind.size[0]) * stepped(Math.sqrt(t))),
+  )
   if (kind.chip) {
     object.rotation.x += dt * 0.012
     object.rotation.y += dt * 0.009

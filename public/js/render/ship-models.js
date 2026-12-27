@@ -31,6 +31,11 @@ const models = [] // team -> promise, so every ship on a team shares one model
 export function addHull(ship, team) {
   models[team] ??= load(PATHS[team])
   models[team]
-    .then((model) => ship.add(model.clone()))
+    .then((model) => {
+      const hull = model.clone()
+      hull.material = model.material.clone() // its own, so damage can scorch one ship
+      hull.name = 'hull'
+      ship.add(hull)
+    })
     .catch((error) => console.error('Could not load ship model', error))
 }
