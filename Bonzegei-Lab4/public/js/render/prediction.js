@@ -24,6 +24,7 @@ const LIMITS = { x: WORLD_WIDTH, y: WORLD_DEPTH, z: WORLD_CEILING }
 
 function collideWithObstacles(ship) {
   for (const rock of flight.obstacles) {
+    if (rock.gone) continue
     const length = Math.hypot(ship.x - rock.x, ship.y - rock.y, ship.z - rock.z)
     const limit = rock.r + ROCK_PADDING
     if (length && length < limit) {

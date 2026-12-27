@@ -1,4 +1,5 @@
 // The pause menu and its Settings, Controls and Credits pages. Esc frees a captured mouse, which opens the menu.
+import { getVolume, setVolume } from '../audio.js'
 import { releaseControls } from '../controls.js'
 import { $, canvas } from '../dom.js'
 import { session } from '../state.js'
@@ -22,6 +23,8 @@ function showPage(name) {
   menu.querySelector(name === 'main' ? '[data-open]' : '.back').focus({ preventScroll: true })
 }
 
+const showPercent = (slider) => (slider.nextElementSibling.textContent = slider.value + '%')
+
 function showMenu(open) {
   menu.hidden = !open
   if (!open) return document.activeElement?.blur()
@@ -29,6 +32,10 @@ function showMenu(open) {
   releaseControls()
   for (const radio of menu.querySelectorAll('[name=talk]')) {
     radio.checked = radio.value === voiceChat.mode
+  }
+  for (const slider of menu.querySelectorAll('[data-volume]')) {
+    slider.value = getVolume(slider.dataset.volume)
+    showPercent(slider)
   }
 }
 
@@ -45,7 +52,15 @@ export function initMenu() {
       else showMenu(menu.hidden)
     }
   })
-  menu.onchange = (e) => voiceChat.setMode(e.target.value)
+  menu.onchange = (e) => {
+    if (e.target.name === 'talk') voiceChat.setMode(e.target.value)
+  }
+  menu.oninput = (e) => {
+    const name = e.target.dataset.volume
+    if (!name) return
+    setVolume(name, Number(e.target.value))
+    showPercent(e.target)
+  }
   // Clicking the dimmed area closes the menu and captures the mouse again.
   menu.onclick = (e) => {
     const link = e.target.closest('[data-open]')

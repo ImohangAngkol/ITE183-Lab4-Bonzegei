@@ -1,9 +1,8 @@
 // Boost gauge: a tank that drains while boosting and is poured full again while recharging.
 import { $ } from '../dom.js'
-import { BOOST_THRESHOLD, TEAM_COLORS } from '../shared/constants.js'
+import { BOOST_COOLDOWN_MS, BOOST_THRESHOLD, TEAM_COLORS } from '../shared/constants.js'
 import { self, session } from '../state.js'
 
-const COOLDOWN_MS = 3000 // matches BOOST_COOLDOWN_MS on the server
 const SIZE = 64 // the gauge's viewBox
 
 const gauge = $('#boost')
@@ -15,7 +14,7 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 // 1 is full. The tank empties over the boost itself, then refills until boost is ready again.
 function tankLevel(cooldown) {
   if (cooldown > BOOST_THRESHOLD) {
-    return (cooldown - BOOST_THRESHOLD) / (COOLDOWN_MS - BOOST_THRESHOLD)
+    return (cooldown - BOOST_THRESHOLD) / (BOOST_COOLDOWN_MS - BOOST_THRESHOLD)
   }
   return 1 - cooldown / BOOST_THRESHOLD
 }

@@ -25,7 +25,10 @@ export const WALL_MARGIN = 18 // closest a ship may get to the arena edge
 export const ROCK_PADDING = 40 // closest a ship may get to an obstacle surface
 export const THRUST_BLEND = 0.12 // per tick, while steering
 export const DRAG_BLEND = 0.045 // per tick, while coasting
-export const BOOST_THRESHOLD = 1800 // a boost is active while the cooldown exceeds this (ms)
+const BOOST_DURATION_MS = 1200
+const BOOST_RECHARGE_MS = 15000 // starts when the boost ends
+export const BOOST_COOLDOWN_MS = BOOST_DURATION_MS + BOOST_RECHARGE_MS
+export const BOOST_THRESHOLD = BOOST_RECHARGE_MS // a boost is active while the cooldown exceeds this
 
 export const REVERSE_SPEED = 0.6 // share of forward speed while flying backward
 

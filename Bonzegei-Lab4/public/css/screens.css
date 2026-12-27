@@ -248,3 +248,25 @@ tr.you {
   color: var(--ink);
   text-underline-offset: 3px;
 }
+
+/* Volume sliders */
+#menu label.slider {
+  display: grid;
+  grid-template-columns: 90px 1fr 42px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  color: var(--ink);
+}
+#menu label.slider input {
+  width: 100%;
+  margin: 0;
+}
+.slider output {
+  text-align: right;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+#menu fieldset.sound {
+  margin-bottom: 20px;
+}

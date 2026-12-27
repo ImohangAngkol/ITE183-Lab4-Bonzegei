@@ -139,3 +139,5 @@ For a quick visual demo, join from two windows. Fly Cyan straight across the cen
 ["Pixel Low Poly Spaceship"](https://sketchfab.com/3d-models/pixel-low-poly-spaceship-eaad1ae4bf6a43fd9f3a80400dacbbfd) (Cyan team) and ["Pixel Low Poly Spaceship 3"](https://sketchfab.com/3d-models/pixel-low-poly-spaceship-3-8d54be9049ca4aa99041a0936b8e6db2) (Rose team) by [Tony](https://sketchfab.com/tony_zerobudgetgames), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Both are resized and reoriented.
 
 [Vector Keyboard Controls](https://rhosgfx.itch.io/vector-keyboard-controls) by [RhosGFX](https://rhosgfx.itch.io), released under CC0 1.0.
+
+Music: [Ambient soundscapes 002 (space atmosphere)](https://pixabay.com/sound-effects/film-special-effects-ambient-soundscapes-002-space-atmosphere-303241/) by [AudioPapkin](https://pixabay.com/users/audiopapkin-14728698/). Movement sound: [Space rumble](https://pixabay.com/sound-effects/film-special-effects-space-rumble-29970/) by [devy32](https://pixabay.com/users/freesound_community-46691455/). Both are looped with a crossfade.

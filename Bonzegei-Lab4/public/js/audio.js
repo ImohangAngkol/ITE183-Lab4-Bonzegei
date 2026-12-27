@@ -1,11 +1,51 @@
-// Synthesised sound effects.
+// Volume settings and synthesised sound effects.
+
+// Loudness of each channel with its slider at 100%.
+const CHANNELS = { music: 0.35, movement: 0.6, effects: 1 }
+const DEFAULTS = { music: 50, movement: 50, effects: 100 } // slider positions, in percent
+const STORAGE_KEY = 'volumes'
+
+const volumes = { ...DEFAULTS }
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
+  for (const name in volumes) {
+    if (Number.isFinite(saved?.[name])) volumes[name] = Math.max(0, Math.min(100, saved[name]))
+  }
+} catch {}
 
 let audio
+const buses = {} // channel name -> gain node
+const waiting = [] // run once audio is allowed
+
+const level = (name) => (volumes[name] / 100) * CHANNELS[name]
+
+export const getAudio = () => audio
+export const output = (name) => buses[name]
+export const onUnlock = (start) => waiting.push(start)
+export const getVolume = (name) => volumes[name]
+
+export function setVolume(name, percent) {
+  volumes[name] = percent
+  buses[name]?.gain.setTargetAtTime(level(name), audio.currentTime, 0.05)
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(volumes))
+  } catch {}
+}
 
 /** Browsers only allow audio after a click or key press. */
 export function unlockAudio() {
-  audio ??= new AudioContext()
+  if (audio) return void audio.resume()
+  audio = new AudioContext()
+  for (const name in CHANNELS) {
+    buses[name] = audio.createGain()
+    buses[name].gain.value = level(name)
+    buses[name].connect(audio.destination)
+  }
+  for (const start of waiting) start()
 }
+
+window.addEventListener('pointerdown', unlockAudio)
+window.addEventListener('keydown', (e) => e.key !== 'Escape' && unlockAudio())
 
 function sweep(from, to, seconds, type) {
   if (!audio) return
@@ -17,7 +57,7 @@ function sweep(from, to, seconds, type) {
   tone.frequency.exponentialRampToValueAtTime(to, now + seconds)
   gain.gain.setValueAtTime(0.06, now)
   gain.gain.exponentialRampToValueAtTime(0.001, now + seconds)
-  tone.connect(gain).connect(audio.destination)
+  tone.connect(gain).connect(buses.effects)
   tone.start(now)
   tone.stop(now + seconds)
 }

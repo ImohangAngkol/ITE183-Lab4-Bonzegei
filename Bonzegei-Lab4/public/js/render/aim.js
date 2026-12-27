@@ -54,6 +54,7 @@ function distanceToWall(origin, ray) {
 function traceShot(origin, ray, team) {
   let nearest = Math.min(BULLET_RANGE, distanceToWall(origin, ray))
   for (const rock of flight.obstacles) {
+    if (rock.gone) continue
     const hit = distanceToSphere(origin, ray, rock, rock.r + ROCK_HIT_PADDING)
     nearest = Math.min(nearest, hit)
   }

@@ -14,6 +14,7 @@ import {
   WORLD_DEPTH,
   WORLD_WIDTH,
 } from '../../public/js/shared/constants.js'
+import { driftRock } from '../../public/js/shared/drift.js'
 import { rocks } from './arena.js'
 import { distance } from './math.js'
 import { applyInput, freshStats, heading, movePilot, spawn } from './pilot.js'
@@ -26,6 +27,9 @@ const CAPTURE_REACH = 160 * MAP_SCALE // matches the size of the base rings
 const FLAG_RETURN_MS = 10000
 const ROUND_RESET_MS = 5000
 const EVENT_MS = 2400
+const SMALL_ROCK_HITS = 2
+const SMALL_ROCK_RESPAWN_MS = 20000
+const IMPACT_MS = 250 // how long an asteroid hit stays in the snapshot
 const POINTS = { capture: 100, return: 40, tag: 25 }
 
 const homeFlag = (team) => ({ ...BASES[team], team, carrier: null, drop: 0 })
@@ -41,6 +45,9 @@ export class Match {
     this.flags = [homeFlag(0), homeFlag(1)]
     this.scores = [0, 0]
     this.bullets = []
+    this.impacts = []
+    this.broken = new Map() // rock index -> time it reappears
+    this.damaged = new Map() // rock index -> hits taken
     this.end = 0
     this.event = ''
     this.eventUntil = 0
@@ -100,13 +107,16 @@ export class Match {
       if (now >= this.end) this.reset(now)
       return
     }
+    for (const rock of rocks) driftRock(rock, now)
+    this.restoreRocks(now)
     for (const pilot of this.players.values()) {
       if (pilot.dead && now >= pilot.dead) spawn(pilot, now)
       if (!pilot.dead) {
-        movePilot(pilot, now, isCarrier(this.flags, pilot))
+        movePilot(pilot, now, isCarrier(this.flags, pilot), this.broken)
         this.fireWeapon(pilot, now)
       }
     }
+    this.impacts = this.impacts.filter((impact) => now < impact.until)
     this.bullets = this.bullets.filter((b) => this.flyBullet(b, now))
     this.updateFlags(now)
     this.scoreCaptures(now)
@@ -138,7 +148,14 @@ export class Match {
   flyBullet(bullet, now) {
     for (let step = 0; step < BULLET_SUBSTEPS; step++) {
       this.advanceBullet(bullet)
-      if (this.hitsScenery(bullet)) return false
+      if (this.hitsWall(bullet)) return false
+      const index = rocks.findIndex(
+        (r, i) => !this.broken.has(i) && distance(bullet, r) < r.r + ROCK_HIT_PADDING,
+      )
+      if (index >= 0) {
+        this.hitRock(index, bullet, now)
+        return false
+      }
       const target = this.findTarget(bullet, now)
       if (target) {
         this.damage(target, bullet.owner, now)
@@ -167,16 +184,50 @@ export class Match {
     bullet.z += bullet.vz / BULLET_SUBSTEPS
   }
 
-  hitsScenery({ x, y, z }) {
-    return (
-      x < 0 ||
-      x > WORLD_WIDTH ||
-      y < 0 ||
-      y > WORLD_DEPTH ||
-      z < 0 ||
-      z > WORLD_CEILING ||
-      rocks.some((rock) => distance({ x, y, z }, rock) < rock.r + ROCK_HIT_PADDING)
-    )
+  hitsWall({ x, y, z }) {
+    return x < 0 || x > WORLD_WIDTH || y < 0 || y > WORLD_DEPTH || z < 0 || z > WORLD_CEILING
+  }
+
+  /** Explodes a bolt on a rock. Small rocks break after enough hits. */
+  hitRock(index, bullet, now) {
+    const rock = rocks[index]
+    const hits = (this.damaged.get(index) || 0) + 1
+    const breaks = rock.small && hits >= SMALL_ROCK_HITS
+    this.recordImpact(bullet, rock, now, breaks)
+    if (!rock.small) return
+    if (!breaks) return void this.damaged.set(index, hits)
+    this.damaged.delete(index)
+    this.broken.set(index, now + SMALL_ROCK_RESPAWN_MS)
+  }
+
+  /** Brings back broken rocks once their time is up and no ship is in the way. */
+  restoreRocks(now) {
+    for (const [index, at] of this.broken) {
+      const rock = rocks[index]
+      const blocked = [...this.players.values()].some((p) => distance(p, rock) < rock.r + 150)
+      if (now >= at && !blocked) this.broken.delete(index)
+    }
+  }
+
+  /** Remembers where a bolt struck an asteroid's surface, so browsers can draw the explosion. */
+  recordImpact(bullet, rock, now, breaks) {
+    const length = distance(bullet, rock) || 1
+    const nx = (bullet.x - rock.x) / length
+    const ny = (bullet.y - rock.y) / length
+    const nz = (bullet.z - rock.z) / length
+    // A breaking rock bursts from its middle.
+    const depth = breaks ? 0 : rock.r
+    this.impacts.push({
+      n: bullet.n,
+      breaks,
+      x: rock.x + nx * depth,
+      y: rock.y + ny * depth,
+      z: rock.z + nz * depth,
+      nx,
+      ny,
+      nz,
+      until: now + IMPACT_MS,
+    })
   }
 
   findTarget(bullet, now) {
@@ -271,6 +322,9 @@ export class Match {
       scores: this.scores,
       flags: this.flags,
       bullets: this.bullets,
+      impacts: this.impacts,
+      broken: [...this.broken.keys()],
+      time: now,
       event: now < this.eventUntil ? this.event : '',
       countdown: Math.max(0, Math.ceil((this.end - now) / 1000)),
     }

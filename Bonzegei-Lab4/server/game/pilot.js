@@ -1,6 +1,7 @@
 // A single pilot: spawning, control input and movement.
 import {
   BASES,
+  BOOST_COOLDOWN_MS,
   BOOST_THRESHOLD,
   CARRIER_SPEED,
   REVERSE_SPEED,
@@ -19,7 +20,6 @@ const SPAWN_AHEAD = 160 // distance in front of the base; keeps the flag clear o
 const SPAWN_OFFSETS = [0, -200, 200, -400] // by team slot
 const SPAWN_SHIELD_MS = 1500
 const ROLL_COOLDOWN_MS = 1200
-const BOOST_COOLDOWN_MS = 3000
 const INPUT_TIMEOUT_MS = 500
 const CRUISE_SPEED = 15
 const BOOST_SPEED = 24
@@ -104,10 +104,10 @@ export const heading = (pilot) => ({
 })
 
 /** Advances one tick of movement, including arena and obstacle collisions. */
-export function movePilot(pilot, now, carrying) {
+export function movePilot(pilot, now, carrying, broken) {
   applyThrust(pilot, now, carrying)
   Object.assign(pilot, clampToArena(pilot))
-  collideWithRocks(pilot)
+  collideWithRocks(pilot, broken)
 }
 
 function applyThrust(pilot, now, carrying) {
@@ -140,8 +140,9 @@ function applyThrust(pilot, now, carrying) {
   }
 }
 
-function collideWithRocks(pilot) {
-  for (const rock of rocks) {
+function collideWithRocks(pilot, broken) {
+  for (const [index, rock] of rocks.entries()) {
+    if (broken?.has(index)) continue
     const length = distance(pilot, rock)
     const limit = rock.r + ROCK_PADDING
     if (length >= limit || !length) continue
