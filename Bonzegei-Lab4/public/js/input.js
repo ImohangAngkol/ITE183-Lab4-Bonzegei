@@ -41,7 +41,7 @@ function onKeyDown(e) {
 }
 
 function toggleLeaderboard(e) {
-  if (e.key !== 'Tab' || !session.key) return
+  if (e.key !== 'Tab' || !session.key || isMenuOpen()) return
   e.preventDefault()
   if (!e.repeat) $('table').hidden = !$('table').hidden
 }

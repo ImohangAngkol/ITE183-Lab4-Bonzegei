@@ -1,6 +1,7 @@
 // The animation frame loop.
 import { $ } from '../dom.js'
 import { flight, session } from '../state.js'
+import { drawBoost } from '../ui/boost.js'
 import { drawMap } from '../ui/minimap.js'
 import { drawLabels } from '../ui/labels.js'
 import { drawBolts } from './bolts.js'
@@ -31,6 +32,7 @@ function draw(time) {
   drawSpeedEffects(dt)
   map.hidden = !session.key
   drawMap()
+  drawBoost(time)
   renderer.render(scene, camera)
   requestAnimationFrame(draw)
 }

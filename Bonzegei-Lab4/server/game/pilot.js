@@ -3,6 +3,7 @@ import {
   BASES,
   BOOST_THRESHOLD,
   CARRIER_SPEED,
+  REVERSE_SPEED,
   DRAG_BLEND,
   ROCK_PADDING,
   THRUST_BLEND,
@@ -119,12 +120,14 @@ function applyThrust(pilot, now, carrying) {
   const { flat, up, cos, sin } = heading(pilot)
   const forward = active ? pilot.forward : 0
   const strafe = active ? pilot.strafe : 0
+  const drive = forward < 0 ? forward * REVERSE_SPEED : forward
   const want = {
-    x: forward * cos * flat - strafe * sin,
-    y: forward * sin * flat + strafe * cos,
-    z: forward * up,
+    x: drive * cos * flat - strafe * sin,
+    y: drive * sin * flat + strafe * cos,
+    z: drive * up,
   }
-  const length = Math.hypot(want.x, want.y, want.z)
+  // Measured before the reverse penalty, so that normalizing does not cancel it.
+  const length = Math.hypot(forward, strafe)
   const boosting = pilot.ready - now > BOOST_THRESHOLD
   const speed = (boosting ? BOOST_SPEED : CRUISE_SPEED) * (carrying ? CARRIER_SPEED : 1)
   const scale = length > 0.01 ? speed / length : 0

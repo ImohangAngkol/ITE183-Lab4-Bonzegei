@@ -111,7 +111,8 @@ tr.you {
   padding: 0 48px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
+  overflow-y: auto;
   gap: 28px;
   background: rgb(7 9 16 / 0.86);
   backdrop-filter: blur(24px);
@@ -119,7 +120,7 @@ tr.you {
 }
 #menu h2 {
   color: var(--ink);
-  margin: 0;
+  margin: 0 0 24px;
   font-size: 36px;
   font-weight: 300;
 }
@@ -156,4 +157,94 @@ tr.you {
 }
 #menu small {
   color: var(--dim);
+}
+
+/* Menu buttons */
+#menu nav {
+  display: grid;
+}
+#menu nav button,
+#menu .back {
+  padding: 16px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  font-size: 20px;
+  transition:
+    border-color 0.2s,
+    padding 0.3s;
+}
+#menu nav button:hover,
+#menu nav button:focus-visible {
+  padding-left: 14px;
+  border-color: #fff;
+}
+#menu .back {
+  flex: none;
+  align-self: flex-start;
+  font-size: 15px;
+}
+
+/* Controls: pictures first, one word each */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px 16px;
+}
+.controls figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.controls div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.controls img {
+  height: 44px;
+}
+.controls img.mouse {
+  height: 52px;
+}
+.controls figcaption {
+  color: var(--dim);
+  font-size: 13px;
+}
+.controls .fly {
+  grid-column: 1 / -1;
+}
+.fly div {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+}
+.fly .up {
+  grid-column: 2;
+}
+.fly .up + img {
+  grid-column: 1;
+}
+
+/* Credits */
+#menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#menu li {
+  display: grid;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+#menu li span {
+  color: var(--dim);
+  font-size: 13px;
+}
+#menu a {
+  color: var(--ink);
+  text-underline-offset: 3px;
 }

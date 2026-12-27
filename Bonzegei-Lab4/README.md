@@ -137,3 +137,5 @@ For a quick visual demo, join from two windows. Fly Cyan straight across the cen
 ["Asteroids - Low Poly"](https://sketchfab.com/3d-models/asteroids-low-poly-791ccef91d3f46dd97997604fc7364a4) by [Jacobs Development](https://sketchfab.com/Jacobs_Development), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The six meshes are resized and placed individually.
 
 ["Pixel Low Poly Spaceship"](https://sketchfab.com/3d-models/pixel-low-poly-spaceship-eaad1ae4bf6a43fd9f3a80400dacbbfd) (Cyan team) and ["Pixel Low Poly Spaceship 3"](https://sketchfab.com/3d-models/pixel-low-poly-spaceship-3-8d54be9049ca4aa99041a0936b8e6db2) (Rose team) by [Tony](https://sketchfab.com/tony_zerobudgetgames), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Both are resized and reoriented.
+
+[Vector Keyboard Controls](https://rhosgfx.itch.io/vector-keyboard-controls) by [RhosGFX](https://rhosgfx.itch.io), released under CC0 1.0.

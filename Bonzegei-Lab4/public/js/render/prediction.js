@@ -3,6 +3,7 @@ import { forwardAxis, strafeAxis } from '../controls.js'
 import {
   BOOST_THRESHOLD,
   CARRIER_SPEED,
+  REVERSE_SPEED,
   isCarrier,
   DRAG_BLEND,
   ROCK_PADDING,
@@ -45,12 +46,14 @@ export function predict(server, dt) {
   const flat = Math.cos(flight.pitch)
   const cos = Math.cos(flight.yaw)
   const sin = Math.sin(flight.yaw)
+  const drive = forward < 0 ? forward * REVERSE_SPEED : forward
   const want = {
-    x: forward * cos * flat - strafe * sin,
-    y: forward * sin * flat + strafe * cos,
-    z: forward * Math.sin(flight.pitch),
+    x: drive * cos * flat - strafe * sin,
+    y: drive * sin * flat + strafe * cos,
+    z: drive * Math.sin(flight.pitch),
   }
-  const length = Math.hypot(want.x, want.y, want.z)
+  // Measured before the reverse penalty, so that normalizing does not cancel it.
+  const length = Math.hypot(forward, strafe)
   const boosting = server.cooldown > BOOST_THRESHOLD
   const penalty = isCarrier(session.snapshot.flags, server) ? CARRIER_SPEED : 1
   const speed = (boosting ? BOOST_SPEED : CRUISE_SPEED) * penalty

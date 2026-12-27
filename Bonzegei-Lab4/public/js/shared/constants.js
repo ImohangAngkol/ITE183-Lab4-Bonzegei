@@ -27,6 +27,8 @@ export const THRUST_BLEND = 0.12 // per tick, while steering
 export const DRAG_BLEND = 0.045 // per tick, while coasting
 export const BOOST_THRESHOLD = 1800 // a boost is active while the cooldown exceeds this (ms)
 
+export const REVERSE_SPEED = 0.6 // share of forward speed while flying backward
+
 // Penalties while carrying the enemy flag.
 export const CARRIER_SPEED = 0.8 // share of normal speed, cruising or boosting
 export const CARRIER_FOV = 0.85 // share of the normal field of view
