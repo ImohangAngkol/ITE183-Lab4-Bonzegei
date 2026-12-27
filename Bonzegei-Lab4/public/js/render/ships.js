@@ -75,7 +75,7 @@ function updateEffects(ship, pilot) {
 }
 
 function drawShip(pilot, sprite, dt) {
-  if (!ships.has(pilot.id)) ships.set(pilot.id, makeShip(TEAM_COLORS[pilot.team]))
+  if (!ships.has(pilot.id)) ships.set(pilot.id, makeShip(pilot.team))
   const ship = ships.get(pilot.id)
   const mine = pilot.id === session.id
   ship.root.visible = Boolean(pilot.hp)

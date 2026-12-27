@@ -2,6 +2,8 @@
 import { forwardAxis, strafeAxis } from '../controls.js'
 import {
   BOOST_THRESHOLD,
+  CARRIER_SPEED,
+  isCarrier,
   DRAG_BLEND,
   ROCK_PADDING,
   THRUST_BLEND,
@@ -11,7 +13,7 @@ import {
   WORLD_DEPTH,
   WORLD_WIDTH,
 } from '../shared/constants.js'
-import { flight } from '../state.js'
+import { flight, session } from '../state.js'
 
 // Units per tick as flown by the browser.
 const CRUISE_SPEED = 45
@@ -49,7 +51,9 @@ export function predict(server, dt) {
     z: forward * Math.sin(flight.pitch),
   }
   const length = Math.hypot(want.x, want.y, want.z)
-  const speed = server.cooldown > BOOST_THRESHOLD ? BOOST_SPEED : CRUISE_SPEED
+  const boosting = server.cooldown > BOOST_THRESHOLD
+  const penalty = isCarrier(session.snapshot.flags, server) ? CARRIER_SPEED : 1
+  const speed = (boosting ? BOOST_SPEED : CRUISE_SPEED) * penalty
   const scale = length > 0.01 ? speed / length : 0
   const blend = 1 - Math.pow(1 - (scale ? THRUST_BLEND : DRAG_BLEND), step)
   for (const a of ['x', 'y', 'z']) {

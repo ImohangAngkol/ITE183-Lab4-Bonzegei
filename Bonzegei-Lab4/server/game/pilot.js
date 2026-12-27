@@ -2,6 +2,7 @@
 import {
   BASES,
   BOOST_THRESHOLD,
+  CARRIER_SPEED,
   DRAG_BLEND,
   ROCK_PADDING,
   THRUST_BLEND,
@@ -102,13 +103,13 @@ export const heading = (pilot) => ({
 })
 
 /** Advances one tick of movement, including arena and obstacle collisions. */
-export function movePilot(pilot, now) {
-  applyThrust(pilot, now)
+export function movePilot(pilot, now, carrying) {
+  applyThrust(pilot, now, carrying)
   Object.assign(pilot, clampToArena(pilot))
   collideWithRocks(pilot)
 }
 
-function applyThrust(pilot, now) {
+function applyThrust(pilot, now, carrying) {
   // While the browser is supplying positions, the server does not move the ship itself.
   if (pilot.clientAt && now - pilot.clientAt < INPUT_TIMEOUT_MS) {
     pilot.vx = pilot.vy = pilot.vz = 0
@@ -124,7 +125,8 @@ function applyThrust(pilot, now) {
     z: forward * up,
   }
   const length = Math.hypot(want.x, want.y, want.z)
-  const speed = pilot.ready - now > BOOST_THRESHOLD ? BOOST_SPEED : CRUISE_SPEED
+  const boosting = pilot.ready - now > BOOST_THRESHOLD
+  const speed = (boosting ? BOOST_SPEED : CRUISE_SPEED) * (carrying ? CARRIER_SPEED : 1)
   const scale = length > 0.01 ? speed / length : 0
   const blend = scale ? THRUST_BLEND : DRAG_BLEND
   for (const axis of ['x', 'y', 'z']) {

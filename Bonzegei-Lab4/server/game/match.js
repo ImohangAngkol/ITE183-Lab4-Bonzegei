@@ -4,6 +4,7 @@ import {
   BASES,
   BULLET_LIFE,
   BULLET_SPEED,
+  isCarrier,
   ROCK_HIT_PADDING,
   SHIP_HIT_RADIUS,
   SHOTS_FOLLOW_AIM,
@@ -102,7 +103,7 @@ export class Match {
     for (const pilot of this.players.values()) {
       if (pilot.dead && now >= pilot.dead) spawn(pilot, now)
       if (!pilot.dead) {
-        movePilot(pilot, now)
+        movePilot(pilot, now, isCarrier(this.flags, pilot))
         this.fireWeapon(pilot, now)
       }
     }

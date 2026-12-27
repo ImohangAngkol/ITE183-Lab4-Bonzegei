@@ -27,6 +27,13 @@ export const THRUST_BLEND = 0.12 // per tick, while steering
 export const DRAG_BLEND = 0.045 // per tick, while coasting
 export const BOOST_THRESHOLD = 1800 // a boost is active while the cooldown exceeds this (ms)
 
+// Penalties while carrying the enemy flag.
+export const CARRIER_SPEED = 0.8 // share of normal speed, cruising or boosting
+export const CARRIER_FOV = 0.85 // share of the normal field of view
+
+/** flags is indexed by team, so a pilot can only be carrying the other team's. */
+export const isCarrier = (flags, pilot) => flags[1 - pilot.team]?.carrier === pilot.id
+
 export const BULLET_SPEED = 90 // units per tick
 export const BULLET_RANGE = BULLET_SPEED * BULLET_LIFE
 // Bolts in flight stay on their shooter's current line of fire, so they never leave the crosshair.
