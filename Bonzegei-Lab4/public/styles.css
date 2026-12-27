@@ -1,495 +1,517 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&display=swap');
+:root {
+  --ink: #e8f1ff;
+  --dim: #8fa3c8;
+  --glass: rgb(8 10 18 / 0.55);
+  --line: rgb(255 255 255 / 0.12);
+  --cyan: #53f4e1;
+  --rose: #ff7697;
+}
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
-  background: radial-gradient(ellipse at top, #17213e, #070b15 75%);
-  min-height: 100vh;
-  color: white;
-  font: 15px system-ui;
-}
-main {
-  width: min(96vw, 1220px);
-  margin: auto;
-  padding: 2vh 0;
-}
-header,
-footer,
-form,
-.bar,
-.team,
-.actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-h1 {
-  font: bold italic clamp(24px, 3.5vw, 39px) Arial;
-  letter-spacing: -2px;
-  margin: 0;
-}
-small,
-#statusText {
-  font: bold 12px monospace;
-  letter-spacing: 2px;
-  color: #c3cded;
-}
-#statusText {
-  letter-spacing: 1px;
-}
-.bar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  margin: 12px 0;
-  gap: 18px;
-}
-.team {
-  background: linear-gradient(90deg, #103241, #122337);
-  border-left: 4px solid;
-  padding: 8px 16px;
-  border-radius: 6px;
-  color: #53f4e1;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-.team:last-child {
-  color: #ff7697;
-  border-left: 0;
-  border-right: 4px solid;
-  background: linear-gradient(90deg, #281c36, #441e34);
-  flex-direction: row-reverse;
-}
-.team strong {
-  font: 900 26px monospace;
-}
-.team span {
-  font: 12px monospace;
+  overflow: hidden;
+  background: #050915;
+  color: var(--ink);
+  font:
+    15px Barlow,
+    system-ui,
+    sans-serif;
 }
 #arena {
-  position: relative;
-  border: 1px solid #45547e;
-  border-radius: 14px;
-  overflow: hidden;
+  position: fixed;
+  inset: 0;
   touch-action: none;
-  background: #101530;
   user-select: none;
 }
-canvas,
-#labels {
-  display: block;
-  width: 100%;
-}
+#arena > canvas:not(#map),
 #labels {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#labels,
+#warp,
+#cross,
+#lead,
+#hurt,
+#event,
+#notice,
+#speakers,
+#health,
+.bar {
   pointer-events: none;
 }
 #labels span {
   position: absolute;
   transform: translate(-50%, -100%);
-  font: bold clamp(9px, 1.1vw, 14px) monospace;
+  font-weight: 500;
+  font-size: 13px;
   white-space: pre;
   text-shadow: 0 1px 4px black;
 }
-form,
-#notice {
+#labels .speaking {
+  color: #ffdf80 !important;
+}
+
+/* Quiet panels: only where text needs a backing */
+table,
+#mic,
+#speakers div,
+#map {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  border-radius: 4px;
+}
+
+/* Call sign screen: a left column that lets the nebula show */
+form {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: clamp(12px, 3vw, 30px);
-  width: min(90%, 380px);
-  background: #0e172cfa;
-  border: 1px solid #54658c;
-  border-radius: 16px;
-  box-shadow: 0 12px 80px #030419;
-  text-align: center;
+  inset: 0 auto 0 0;
+  width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
   justify-content: center;
+  gap: 18px;
+  padding: 0 clamp(28px, 7vw, 96px);
+  background: linear-gradient(90deg, rgb(4 6 12 / 0.92) 40%, transparent);
+  animation: slide 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+h1 {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(38px, 5vw, 60px);
+  letter-spacing: 0.32em;
 }
 h2 {
-  margin: 0;
-  font-size: 25px;
+  margin: 0 0 22px;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--dim);
 }
 input,
 button {
   font: inherit;
-  padding: 12px;
-  border: 0;
-  border-radius: 8px;
-  width: 100%;
+  color: var(--ink);
 }
-input {
-  background: #222d49;
-  color: white;
+form input {
+  width: 320px;
+  max-width: 100%;
+  padding: 12px 0;
+  font-size: 20px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  outline: 0;
+  transition: border-color 0.3s;
+}
+form input:focus {
+  border-color: #fff;
 }
 button {
-  background: #65ffda;
-  color: #06192a;
-  font-weight: bold;
   cursor: pointer;
-  touch-action: none;
-  user-select: none;
 }
-footer {
-  color: #c8d2eb;
-  margin: 12px 0;
-  font-size: 14px;
+form button {
+  width: 320px;
+  max-width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 3px;
+  background: #fff;
+  color: #05070d;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background 0.2s,
+    padding 0.3s;
 }
-.actions button {
-  width: 126px;
-  padding: 10px;
-  font: bold 14px monospace;
-}
-#boost {
-  background: linear-gradient(90deg, #65ffda var(--fill, 100%), #7384a7 0);
-}
-#fire {
-  background: #ffcd72;
-}
-#fire:active {
-  background: white;
+form button:hover,
+form button:focus-visible {
+  background: #cfe0ff;
+  padding-left: 30px;
 }
 #notice {
-  font-weight: bold;
-  pointer-events: none;
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 300;
+  text-shadow: 0 2px 12px black;
+  animation: fade 0.4s;
+}
+
+/* Scoreboard: bare numbers with a thin team rule */
+.bar {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 40px;
+  text-shadow: 0 1px 8px black;
+}
+.team {
+  display: grid;
+  grid-template-columns: 90px 40px;
+  align-items: center;
+  row-gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--cyan);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  font-size: 13px;
+}
+.team span {
+  grid-row: 2;
+  grid-column: 1;
+  letter-spacing: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+.team strong {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  text-align: right;
+  font-weight: 300;
+  font-size: 40px;
+  letter-spacing: 0;
+}
+.team:last-child {
+  grid-template-columns: 40px 90px;
+  border-color: var(--rose);
+  text-align: right;
+}
+.team:last-child span {
+  grid-column: 2;
+}
+.team:last-child strong {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  text-align: left;
+}
+.team span.alert {
+  color: #ffd36c;
+  animation: blink 0.8s infinite alternate;
+}
+
+/* Health: thin segmented line */
+#health {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  width: min(320px, 40vw);
+  height: 5px;
+}
+#health i {
+  flex: 1;
+  background: var(--team);
+  transition: background 0.4s;
+}
+#health i.lost {
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* Map, mic, speakers, event */
+#map {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 230px;
+}
+#mic {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  color: #7d879c;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+#mic:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+#mic[data-channel='team'] {
+  color: var(--team);
+}
+#mic[data-channel='all'] {
+  color: #ffa63d;
+}
+#speakers {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  z-index: 2;
+  font-weight: 500;
+}
+#speakers div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  margin-bottom: 6px;
+  animation: slide 0.25s;
+}
+#speakers svg {
+  width: 24px;
+  height: 18px;
 }
 #event {
   position: absolute;
-  top: 2%;
+  top: 90px;
   left: 50%;
-  transform: translateX(-50%);
-  background: #0a1022db;
-  border-radius: 20px;
-  padding: 6px 14px;
-  font: bold 13px monospace;
+  translate: -50% 0;
   white-space: nowrap;
-  pointer-events: none;
-}
-#event:empty,
-[hidden] {
-  display: none;
-}
-#hint {
-  color: #ffd88b;
-  font-weight: 600;
-}
-p {
-  margin: 0;
-  color: #becbe7;
-  line-height: 1.55;
-}
-table {
-  width: 100%;
-  text-align: right;
-  border-collapse: collapse;
-  background: #10182d;
-  font: 14px monospace;
-}
-td,
-th {
-  padding: 9px;
-  border-bottom: 1px solid #223152;
-}
-th {
-  color: #a5b5d3;
-  font-size: 12px;
-}
-td:first-child,
-th:first-child {
-  text-align: left;
-}
-@media (max-width: 690px) {
-  form {
-    gap: 5px;
-  }
-  input,
-  button {
-    padding: 7px;
-  }
-  h2 {
-    font-size: 18px;
-  }
-  .team {
-    font-size: 12px;
-    padding: 4px;
-    gap: 4px;
-  }
-  .bar {
-    gap: 4px;
-  }
-  .team span {
-    display: none;
-  }
-  small {
-    font-size: 10px;
-  }
-  .bar small {
-    letter-spacing: 0;
-  }
-  td,
-  th {
-    padding: 5px;
-    font-size: 11px;
-  }
-  form p {
-    display: none;
-  }
-  #event {
-    font-size: 10px;
-  }
+  text-shadow: 0 1px 8px black;
 }
 
-#map {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  width: 22%;
-  background: #0a1022cc;
-  border: 1px solid #54658c;
-  border-radius: 8px;
-  pointer-events: none;
-}
-#cross {
+/* Aiming */
+#cross,
+#lead {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  font: 28px monospace;
-  pointer-events: none;
+  border-radius: 50%;
 }
 #cross {
-  width: 30px;
-  height: 30px;
-  border: 2px solid #fff;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  border: 1px solid rgb(255 255 255 / 0.8);
 }
 #lead {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  margin: -4px;
-  border-radius: 50%;
-  background: #62ffde;
-  box-shadow: 0 0 8px #62ffde;
-  pointer-events: none;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  background: #fff;
 }
 #hurt {
   position: absolute;
   inset: 0;
   opacity: 0;
-  box-shadow: inset 0 0 90px #ff2d55;
-  pointer-events: none;
-}
-#warp {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  box-shadow: inset 0 0 110px #ff2d55;
 }
 
-/* Full-screen arena with the HUD on top */
-body {
-  overflow: hidden;
-}
-main {
-  width: auto;
-  margin: 0;
-  padding: 0;
-}
-#arena {
-  position: fixed;
-  inset: 0;
-  border: 0;
-  border-radius: 0;
-}
-#arena > canvas:not(#map) {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.bar {
-  position: fixed;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  margin: 0;
-  width: min(520px, 60vw);
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  pointer-events: none;
-}
-#statusText {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 2;
-}
-#event {
-  top: 68px;
-}
-footer {
-  position: fixed;
-  bottom: 8px;
-  left: 290px;
-  right: 160px;
-  z-index: 2;
-  margin: 0;
-  justify-content: center;
-  text-align: center;
-  font-size: 12px;
-  pointer-events: none;
-  text-shadow: 0 1px 4px black;
-}
-.actions {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  flex-direction: column;
-  pointer-events: auto;
-}
-#map {
-  left: 14px;
-  bottom: 78px;
-  width: 240px;
-}
-#mic {
-  position: fixed;
-  left: 14px;
-  bottom: 14px;
-  z-index: 2;
-  width: 56px;
-  height: 52px;
-  padding: 9px;
-  background: #101a30dd;
-  color: #8b98b8;
-  border: 2px solid currentColor;
-}
-#mic.team {
-  color: var(--team);
-}
-#mic.all {
-  color: #ffa63d;
-}
-#speakers {
-  position: fixed;
-  top: 14px;
-  left: 14px;
-  z-index: 2;
-  font: bold 14px monospace;
-  pointer-events: none;
-  color: white;
-}
-#speakers div {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #0a1022cc;
-  border-radius: 8px;
-  padding: 5px 10px;
-  margin-bottom: 6px;
-}
-#speakers svg {
-  width: 26px;
-  height: 20px;
-}
+/* Leaderboard */
 table {
   position: fixed;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   z-index: 3;
-  width: min(560px, 92vw);
-  background: #0e172cee;
+  width: min(620px, 94vw);
+  border-collapse: collapse;
+  text-align: right;
+  animation: arrive 0.3s;
 }
-@media (max-width: 800px) {
-  footer {
-    display: none;
-  }
-  #statusText {
-    top: 60px;
-  }
-  #map {
-    width: 150px;
-  }
+caption {
+  padding: 12px;
+  font:
+    300 22px Barlow,
+    sans-serif;
+  letter-spacing: 0.06em;
+  background: var(--glass);
+}
+th,
+td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+tr.you {
+  background: rgb(150 190 255 / 0.14);
 }
 
+/* Settings: full-height side panel */
 #menu {
   position: fixed;
   inset: 0;
   z-index: 4;
-  display: grid;
-  place-items: center;
-  background: #050814b0;
+  background: rgb(3 5 10 / 0.35);
+  animation: fade 0.25s;
 }
 #menu section {
-  width: min(420px, 92vw);
-  padding: 24px;
-  background: #0e172c;
-  border: 1px solid #54658c;
-  border-radius: 16px;
-  display: grid;
-  gap: 14px;
-  text-align: center;
+  height: 100%;
+  width: min(440px, 92vw);
+  padding: 0 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  background: rgb(7 9 16 / 0.86);
+  backdrop-filter: blur(24px);
+  animation: slide 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#menu h2 {
+  color: var(--ink);
+  margin: 0;
+  font-size: 36px;
+  font-weight: 300;
 }
 #menu fieldset {
-  border: 1px solid #33425e;
-  border-radius: 10px;
-  text-align: left;
-  display: grid;
-  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+#menu legend {
+  padding-bottom: 10px;
+  color: var(--dim);
+}
+#menu label {
+  display: block;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  color: var(--dim);
+  transition:
+    color 0.2s,
+    padding 0.3s;
+}
+#menu label:hover {
+  padding-left: 12px;
+  color: var(--ink);
+}
+#menu label:has(:checked) {
+  color: var(--ink);
+  border-color: #fff;
 }
 #menu input {
-  width: auto;
+  accent-color: #fff;
+  margin-right: 12px;
 }
-#menu[hidden] {
-  display: none;
+#menu small {
+  color: var(--dim);
 }
 
-/* Map bottom right, mic top right, team-coloured health bar bottom middle */
-#map {
-  left: auto;
-  right: 14px;
-  bottom: 14px;
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    filter: blur(8px);
+  }
 }
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 800px) {
+  .bar {
+    gap: 16px;
+    zoom: 0.75;
+  }
+  #map {
+    width: 150px;
+  }
+  #health {
+    width: 34vw;
+    left: 32%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Mic: state icon, audience icon and channel name in one pill */
 #mic {
-  left: auto;
-  right: 14px;
-  bottom: auto;
-  top: 14px;
-}
-#health {
-  position: fixed;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
   display: flex;
-  gap: 6px;
-  width: min(360px, 44vw);
-  height: 16px;
-  pointer-events: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  height: 40px;
+  padding: 0 16px 0 13px;
+  border-radius: 20px;
+  font-weight: 500;
+  font-size: 14px;
+}
+#mic svg {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+#mic svg + svg {
+  padding-left: 9px;
+  width: 29px;
+  border-left: 1px solid var(--line);
+}
+#mic.live {
+  border-color: currentColor;
+  background: rgb(8 10 18 / 0.8);
+}
+/* Health: same bare style as the scoreboard, with a soft shade behind for contrast */
+#health {
+  width: min(360px, 40vw);
+  height: 6px;
+  bottom: 30px;
+  gap: 5px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+#health::before {
+  content: '';
+  position: absolute;
+  inset: -46px -80px -24px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(3 5 10 / 0.75), transparent);
+}
+#health::after {
+  content: 'Hull  ' attr(data-hp);
+  white-space: pre;
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-shadow: 0 1px 6px black;
 }
 #health i {
-  flex: 1;
-  border-radius: 3px;
-  background: var(--team);
-  box-shadow: 0 0 10px var(--team);
+  border-radius: 1px;
 }
-#health i.lost {
-  background: #5b6172;
-  box-shadow: none;
-}
-#health[hidden] {
-  display: none;
-}
-caption {
-  padding: 10px;
-  font-weight: bold;
-  text-align: center;
-  background: #0e172cee;
+#health {
+  left: 50%;
 }

@@ -38,12 +38,12 @@ let state = { players: [], bullets: [], flags: [] }
 
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#090e23') // shown until the skybox loads
-// Nebula skybox by Jungle Jim, CC BY 4.0 (see README).
+// Space nebula skybox by Paul, CC BY 4.0 (see README).
 new THREE.TextureLoader().load('skybox.jpg', (sky) => {
   sky.mapping = THREE.EquirectangularReflectionMapping
   sky.colorSpace = THREE.SRGBColorSpace
   scene.background = sky
-  scene.backgroundIntensity = 0.6 // dimmed so ships and lasers stay readable
+  scene.backgroundIntensity = 0.9 // dimmed slightly so ships and lasers stay readable
 })
 const camera = new THREE.PerspectiveCamera(60, 16 / 9, 5, 20000)
 camera.position.set(-850, 300, 0)
@@ -131,6 +131,7 @@ function makeShip(color) {
   group.add(...group.pips)
   group.rotation.order = 'YZX'
   group.root.add(group, group.shield)
+  group.root.scale.setScalar(2.5)
   scene.add(group.root)
   return group
 }
@@ -362,8 +363,8 @@ function draw(t) {
     ship.pips.forEach((pip, j) => (pip.visible = j < p.hp))
     if (mine) {
       const look = forward(wantYaw, wantPitch)
-      const back = forward(wantYaw, wantPitch).multiplyScalar(-150 - (mineAt?.speed || 0))
-      const above = forward(wantYaw, wantPitch + Math.PI / 2).multiplyScalar(62)
+      const back = forward(wantYaw, wantPitch).multiplyScalar(-260 - (mineAt?.speed || 0))
+      const above = forward(wantYaw, wantPitch + Math.PI / 2).multiplyScalar(105)
       camera.position.copy(ship.root.position).add(back).add(above)
       camera.up.copy(forward(wantYaw, wantPitch + Math.PI / 2))
       camera.lookAt(look.multiplyScalar(500).add(ship.root.position))
@@ -382,7 +383,7 @@ function draw(t) {
   for (const p of state.players) {
     const s = sprites.get(p.id)
     if (!s) continue
-    const at = new THREE.Vector3(s.x - W / 2, s.z + 28, s.y - H / 2).project(camera)
+    const at = new THREE.Vector3(s.x - W / 2, s.z + 70, s.y - H / 2).project(camera)
     s.label.style.visibility = at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1 ? '' : 'hidden'
     s.label.style.left = (at.x + 1) * 50 + '%'
     s.label.style.top = (1 - at.y) * 50 + '%'
@@ -402,11 +403,21 @@ function update() {
   if (!me) return
   const health = $('#health')
   health.hidden = false
+  health.dataset.hp = me.hp + ' / 3'
   health.style.setProperty('--team', colors[me.team])
   health.setAttribute('aria-label', teams[me.team] + ' team, ' + me.hp + ' of 3 health')
   ;[...health.children].forEach((part, i) => part.classList.toggle('lost', i >= me.hp))
   $('caption').textContent = 'Players ' + state.players.length + '/8'
-  $('#event').textContent = state.event
+  if ($('#event').textContent !== state.event) {
+    $('#event').textContent = state.event
+    $('#event').animate(
+      [
+        { opacity: 0, translate: '-50% -14px' },
+        { opacity: 1, translate: '-50% 0' },
+      ],
+      350,
+    )
+  }
   message(
     state.countdown
       ? teams[state.scores.indexOf(3)] + ' wins! New round in ' + state.countdown + 's'
@@ -415,8 +426,14 @@ function update() {
         : '',
   )
   state.flags.forEach((f, i) => {
-    $('#s' + i).textContent = state.scores[i]
-    $('#f' + i).textContent = f.carrier ? 'STOLEN' : f.drop ? 'DROPPED' : 'HOME'
+    const score = $('#s' + i),
+      flag = $('#f' + i)
+    if (score.textContent !== String(state.scores[i])) {
+      score.textContent = state.scores[i]
+      score.animate([{ scale: 2.2, color: '#fff' }, { scale: 1 }], 600)
+    }
+    flag.textContent = f.carrier ? 'Flag stolen' : f.drop ? 'Flag dropped' : 'Flag home'
+    flag.classList.toggle('alert', Boolean(f.carrier || f.drop))
   })
   for (const [pid, s] of sprites)
     if (!state.players.some((p) => p.id === pid)) {
@@ -436,6 +453,15 @@ function update() {
       if (p.hp < s.hp) {
         shake = 14
         sound(160, 40, 0.3, 'sawtooth')
+        $('#health').animate(
+          [
+            { translate: '-52% 0' },
+            { translate: '-48% 0' },
+            { translate: '-51% 0' },
+            { translate: '-50% 0' },
+          ],
+          320,
+        )
         hurt.animate([{ opacity: 1 }, { opacity: 0 }], 450)
       }
       if (p.hits > s.hits) {
@@ -474,6 +500,7 @@ function update() {
   for (const [team, ...fields] of rows) {
     const row = body.insertRow()
     row.style.color = colors[team]
+    if (fields[0].endsWith(' (you)')) row.className = 'you'
     for (const value of fields) row.insertCell().textContent = value
   }
 }
@@ -779,8 +806,8 @@ function predict(server, dt) {
   }
   for (const r of obstacles) {
     const len = Math.hypot(m.x - r.x, m.y - r.y, m.z - r.z)
-    if (len && len < r.r + 16)
-      for (const a of ['x', 'y', 'z']) m[a] = r[a] + ((m[a] - r[a]) / len) * (r.r + 16)
+    if (len && len < r.r + 40)
+      for (const a of ['x', 'y', 'z']) m[a] = r[a] + ((m[a] - r[a]) / len) * (r.r + 40)
   }
   m.speed = Math.hypot(m.vx, m.vy, m.vz)
   return { x: m.x, y: m.y, z: m.z }
@@ -820,8 +847,9 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && key && performance.now() - unlockedAt > 300) showMenu(menu.hidden)
 })
 menu.onchange = (e) => voiceChat.setMode(e.target.value)
-$('#resume').onclick = () => {
+// Clicking the dimmed area closes the menu and captures the mouse again.
+menu.onclick = (e) => {
+  if (e.target !== menu) return
   showMenu(false)
-  // Some browsers refuse to recapture right after Esc; clicking the arena then works.
   canvas.requestPointerLock()?.catch?.(() => {})
 }

@@ -117,4 +117,4 @@ For a quick visual demo, join from two windows. Fly Cyan straight across the cen
 
 ## Credits
 
-["Nebula skybox 16k"](https://sketchfab.com/3d-models/nebula-skybox-16k-0d1e380993a842e6a0111f09c5cb6bdc) by [Jungle Jim](https://sketchfab.com/jungle_jim), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The texture was extracted from the GLB and is shown dimmed.
+["FREE - SkyBox Space Nebula"](https://sketchfab.com/3d-models/free-skybox-space-nebula-fa5c19c4f7cc4525a24b99425bd520c8) by [Paul](https://sketchfab.com/paul_paul_paul), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The texture was extracted from the GLB and is shown slightly dimmed.

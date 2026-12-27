@@ -20,17 +20,19 @@ const voiceChat = (() => {
   const supported =
     window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.RTCPeerConnection
   // Three states, three icons: off (slashed), team (mic with shield), all (mic with waves).
-  const micShape =
-    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>'
-  const icon = (extra) =>
-    '<svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-    micShape +
-    extra +
+  const svg = (body) =>
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
+    body +
     '</svg>'
-  const icons = {
-    off: icon('<path d="M4 3l16 18"/>'),
-    team: icon('<path d="M22 4l4-2 4 2v4q-1 3-4 5q-3-2-4-5z" fill="currentColor"/>'),
-    all: icon('<path d="M21 7q2 4 0 8M25 4q4 7 0 14"/>'),
+  const shape =
+    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
+  const micIcons = { on: svg(shape), off: svg(shape + '<path d="M4 4l16 16"/>') }
+  // Two different icons show who can hear you: people for the team, a globe for everyone.
+  const audience = {
+    team: svg(
+      '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3 5.5"/>',
+    ),
+    all: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q8 9 0 18q-8-9 0-18"/>'),
   }
   // "hold": talk while V is down. "toggle": V switches the mic on and off.
   let talkMode = 'hold',
@@ -39,8 +41,14 @@ const voiceChat = (() => {
     talkMode = localStorage.getItem('voiceMode') || 'hold'
   } catch {}
   function refresh() {
-    mic.innerHTML = icons[active ? channel : 'off']
-    mic.className = channel
+    mic.innerHTML =
+      micIcons[active ? 'on' : 'off'] +
+      audience[channel] +
+      '<span>' +
+      (channel === 'team' ? 'Team' : 'All') +
+      '</span>'
+    mic.dataset.channel = channel
+    mic.classList.toggle('live', active)
     const team = sprites?.get(id)?.team
     mic.style.setProperty('--team', team ? '#ff7697' : '#53f4e1')
     mic.title = !supported
@@ -90,7 +98,7 @@ const voiceChat = (() => {
     speakers.replaceChildren(
       ...talking.map((pilot) => {
         const row = document.createElement('div')
-        row.innerHTML = icons.off.replace('<path d="M4 3l16 18"/>', '')
+        row.innerHTML = micIcons.on
         row.append(pilot.label.textContent)
         row.style.color = channel === 'all' ? '#ffa63d' : pilot.team ? '#ff7697' : '#53f4e1'
         return row

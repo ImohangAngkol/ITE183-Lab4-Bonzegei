@@ -165,11 +165,11 @@ class Match {
     p.z = clamp(p.z, 18, TOP - 18)
     for (const r of rocks) {
       const len = distance(p, r)
-      if (len >= r.r + 16 || !len) continue
+      if (len >= r.r + 40 || !len) continue
       const n = { x: (p.x - r.x) / len, y: (p.y - r.y) / len, z: (p.z - r.z) / len }
       const inward = Math.min(0, p.vx * n.x + p.vy * n.y + p.vz * n.z)
       for (const axis of ['x', 'y', 'z']) {
-        p[axis] = r[axis] + n[axis] * (r.r + 16)
+        p[axis] = r[axis] + n[axis] * (r.r + 40)
         p['v' + axis] -= inward * n[axis]
       }
     }
@@ -208,7 +208,7 @@ class Match {
       )
         return false
       for (const p of this.players.values()) {
-        if (p.team === b.team || p.dead || now < p.shield || distance(p, b) > 40) continue
+        if (p.team === b.team || p.dead || now < p.shield || distance(p, b) > 90) continue
         this.players.get(b.owner).hits++
         if (--p.hp === 0) {
           p.dead = now + 3000
