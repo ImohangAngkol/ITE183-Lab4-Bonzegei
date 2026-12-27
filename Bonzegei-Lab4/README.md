@@ -68,12 +68,7 @@ docs/     screenshot
 
 ## Controls
 
-| Action              | Keyboard           | Mouse or touch                      |
-| ------------------- | ------------------ | ----------------------------------- |
-| Fly                 | WASD or arrow keys | Hold and drag to steer through 360° |
-| Curve left or right | Hold Q or E        | Drag around the ship                |
-| Shoot forward       | Hold F             | Hold **Fire**                       |
-| Boost while moving  | Space              | Tap **Boost**                       |
+Click the arena to capture the mouse, and press Esc to release it. Move the mouse to aim and click to shoot. W and S fly forward and back along your aim, so aim up or down to change altitude. A and D strafe, and Space boosts. The mini-map at the bottom left shows all pilots, with arrows for those above or below you.
 
 Boost lasts 0.3 seconds and recharges in 3 seconds. Six asteroids block both ships and shots. Friendly fire is off.
 

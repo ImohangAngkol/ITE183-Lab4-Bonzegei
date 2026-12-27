@@ -16,8 +16,11 @@ try {
   throw error
 }
 renderer.setSize(1728, 972, false)
-renderer.shadowMap.enabled = true
+renderer.shadowMap.enabled = false
 
+const W = 7200,
+  H = 4050,
+  TOP = 1500 // keep equal to server/match.js
 const teams = ['CYAN', 'ROSE'],
   colors = ['#53f4e1', '#ff7697']
 const boost = $('#boost'),
@@ -37,9 +40,25 @@ let state = { players: [], bullets: [], flags: [] }
 
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#090e23')
-const camera = new THREE.PerspectiveCamera(45, 16 / 9, 10, 5000)
-camera.position.set(0, 990, 730)
-camera.lookAt(0, 0, 40)
+const camera = new THREE.PerspectiveCamera(60, 16 / 9, 5, 20000)
+camera.position.set(-850, 300, 0)
+camera.lookAt(0, 100, 0)
+let yaw = 0,
+  pitch = 0,
+  aiming = false
+let wantYaw = 0,
+  wantPitch = 0,
+  bank = 0,
+  shake = 0,
+  audio
+const lead = $('#lead'),
+  hurt = $('#hurt')
+const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+const map = $('#map'),
+  pen = map.getContext('2d'),
+  cross = $('#cross')
+const forward = (a, p) =>
+  new THREE.Vector3(Math.cos(a) * Math.cos(p), Math.sin(p), Math.sin(a) * Math.cos(p))
 const sun = new THREE.DirectionalLight('#ffffff', 2)
 sun.position.set(-300, 800, 300)
 sun.castShadow = true
@@ -48,7 +67,7 @@ Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 600, bottom: -60
 scene.add(sun, new THREE.HemisphereLight('#bcd0ff', '#1a1030', 1.6))
 
 // The server still works on a flat 1440 x 810 map: map x stays x, map y becomes depth (z).
-const place = (object, x, y, height = 0) => object.position.set(x - 720, height, y - 405)
+const place = (object, x, y, height = 150) => object.position.set(x - W / 2, height, y - H / 2)
 const mesh = (geometry, color, options = {}) => {
   const m = new THREE.Mesh(
     geometry,
@@ -78,6 +97,7 @@ function makeFlag(color) {
   cloth.position.y = 70
   group.add(pole, cloth)
   group.cloth = cloth
+  group.scale.setScalar(2)
   scene.add(group)
   return group
 }
@@ -99,11 +119,13 @@ function makeShip(color) {
   group.shield.scale.setScalar(32)
   group.pips = [0, 1, 2].map((i) => {
     const pip = mesh(new THREE.BoxGeometry(9, 4, 4), color, glow(color))
-    pip.position.set((i - 1) * 12, -16, 26)
+    pip.position.set(-14, 12, (i - 1) * 12)
     return pip
   })
   group.root = new THREE.Group()
-  group.root.add(group, group.shield, ...group.pips)
+  group.add(...group.pips)
+  group.rotation.order = 'YZX'
+  group.root.add(group, group.shield)
   scene.add(group.root)
   return group
 }
@@ -115,8 +137,12 @@ const flags = colors.map(makeFlag)
 const drops = colors.map(() => ring(34, '#ffd36c'))
 scene.add(...drops)
 let world
+let obstacles = [],
+  mineAt = null
 
 function build(bases, rocks) {
+  obstacles = rocks
+  mineAt = null
   if (world) {
     scene.remove(world)
     world.traverse((o) => o.geometry?.dispose())
@@ -125,34 +151,56 @@ function build(bases, rocks) {
   ships.clear()
   world = new THREE.Group()
   colors.forEach((c, team) => {
-    const half = mesh(new THREE.BoxGeometry(720, 20, 810), team ? '#2a1630' : '#0f2a3c')
-    place(half, 360 + team * 720, 405, -35)
+    const half = mesh(new THREE.BoxGeometry(W / 2, 20, H), team ? '#2a1630' : '#0f2a3c')
+    place(half, W / 4 + (team * W) / 2, H / 2, -20)
     half.receiveShadow = true
     world.add(half)
   })
-  const grid = new THREE.GridHelper(1440, 24, '#45547e', '#2a355c')
-  grid.scale.z = 810 / 1440
-  grid.position.y = -24
+  const grid = new THREE.GridHelper(W, 60, '#45547e', '#2a355c')
+  grid.scale.z = H / W
+  grid.position.y = -8
+  const bounds = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(W, TOP, H)),
+    new THREE.LineBasicMaterial({ color: '#45547e' }),
+  )
+  bounds.position.y = TOP / 2
+  world.add(bounds)
   world.add(grid)
-  bases.forEach(({ x, y }, team) => {
-    for (const r of [65, 78]) {
+  bases.forEach(({ x, y, z }, team) => {
+    for (const r of [150, 185]) {
       const m = ring(r, colors[team])
-      place(m, x, y, -20)
+      place(m, x, y, z - 25)
       world.add(m)
     }
   })
-  for (const { x, y, r } of rocks) {
-    const rock = mesh(new THREE.IcosahedronGeometry(r, 1), '#66719f')
-    place(rock, x, y)
+  for (const { x, y, z, r, kind } of rocks) {
+    let shape,
+      color = '#66719f',
+      options = {}
+    if (kind === 'crystal') {
+      shape = new THREE.OctahedronGeometry(r)
+      color = '#b98cff'
+      options = { emissive: '#6a2fd0', emissiveIntensity: 0.8 }
+    } else if (kind === 'planet') {
+      shape = new THREE.IcosahedronGeometry(r, 3)
+      color = '#d9825b'
+    } else shape = new THREE.IcosahedronGeometry(r, 1)
+    const rock = mesh(shape, color, options)
+    place(rock, x, y, z)
     rock.rotation.set(x, y, r)
     world.add(rock)
+    if (kind === 'planet') {
+      const belt = ring(r * 1.5, '#ffd9a0', 8)
+      place(belt, x, y, z)
+      world.add(belt)
+    }
   }
   const points = []
-  for (let i = 0; i < 900; i++)
+  for (let i = 0; i < 3000; i++)
     points.push(
-      (Math.random() - 0.5) * 3200,
-      -150 - Math.random() * 500,
-      (Math.random() - 0.5) * 2200,
+      (Math.random() - 0.5) * 14000,
+      -300 - Math.random() * 2000,
+      (Math.random() - 0.5) * 10000,
     )
   const stars = new THREE.BufferGeometry()
   stars.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
@@ -161,23 +209,49 @@ function build(bases, rocks) {
 }
 build(
   [
-    { x: 98, y: 405 },
-    { x: 1342, y: 405 },
+    { x: 490, y: H / 2, z: TOP / 2 },
+    { x: W - 490, y: H / 2, z: TOP / 2 },
   ],
   [],
 )
 
 // Reuses small meshes for shots and sparks instead of creating new ones every frame.
-function dot(pool, i, color, x, y, size) {
+function dot(pool, i, color, x, y, z, size) {
   if (!pool[i]) scene.add((pool[i] = mesh(ball, color, glow(color))))
   const m = pool[i]
   m.material.color.set(color)
   m.material.emissive.set(color)
   m.scale.setScalar(size)
-  place(m, x, y)
+  place(m, x, y, z)
   m.visible = true
 }
 
+function drawMap() {
+  const me = state.players.find((p) => p.id === id)
+  pen.clearRect(0, 0, map.width, map.height)
+  const at = (o) => [(o.x / W) * map.width, (o.y / H) * map.height]
+  state.flags.forEach((f, team) => {
+    const [x, y] = at(f)
+    pen.strokeStyle = colors[team]
+    pen.strokeRect(x - 6, y - 6, 12, 12)
+  })
+  for (const p of state.players) {
+    if (!p.hp) continue
+    const [x, y] = at(p)
+    pen.save()
+    pen.translate(x, y)
+    pen.rotate(p.id === id ? yaw : p.angle)
+    pen.fillStyle = p.id === id ? '#ffffff' : colors[p.team]
+    pen.beginPath()
+    pen.moveTo(9, 0)
+    pen.lineTo(-6, 6)
+    pen.lineTo(-6, -6)
+    pen.fill()
+    pen.restore()
+    // Arrow shows whether a pilot is above or below you.
+    if (me && Math.abs(p.z - me.z) > 150) pen.fillText(p.z > me.z ? '▲' : '▼', x + 7, y - 4)
+  }
+}
 function draw(t) {
   const dt = Math.min(100, t - lastDraw)
   lastDraw = t
@@ -186,17 +260,16 @@ function draw(t) {
     model.visible = Boolean(f)
     drops[team].visible = Boolean(f?.drop)
     if (!f) return
-    const carrier = f.carrier && sprites.get(f.carrier)
-    place(model, carrier ? carrier.x : f.x, carrier ? carrier.y : f.y, carrier ? 10 : -25)
+    const c = f.carrier && sprites.get(f.carrier)
+    place(model, c ? c.x : f.x, c ? c.y : f.y, c ? c.z + 10 : f.z - 25)
     model.cloth.rotation.y = Math.sin(t / 200) * 0.35
-    if (f.drop) place(drops[team], f.x, f.y, -18)
+    if (f.drop) place(drops[team], f.x, f.y, f.z - 18)
   })
-
   for (const m of [...shots, ...flecks]) m.visible = false
-  state.bullets.forEach((b, i) => dot(shots, i, colors[b.team], b.x, b.y, 7))
+  state.bullets.forEach(bolt)
   let used = 0
   for (let i = sparks.length - 1; i >= 0; i--) {
-    const { x, y, start, c } = sparks[i],
+    const { x, y, z, start, c } = sparks[i],
       age = (t - start) / 430
     if (age >= 1) {
       sparks.splice(i, 1)
@@ -211,39 +284,97 @@ function draw(t) {
         j % 2 ? '#ffedab' : c,
         x + r * Math.cos(a),
         y + r * Math.sin(a),
+        z + ((j % 3) - 1) * r * 0.6,
         6 * (1 - age),
       )
     }
   }
-
   for (const [pid, ship] of ships)
     if (!state.players.some((p) => p.id === pid)) {
       scene.remove(ship.root)
       ships.delete(pid)
     }
+  if (state.countdown) aiming = false
   for (const p of state.players) {
     const s = sprites.get(p.id)
     if (!s) continue
     if (!ships.has(p.id)) ships.set(p.id, makeShip(colors[p.team]))
-    const ship = ships.get(p.id)
+    const ship = ships.get(p.id),
+      mine = p.id === id
     ship.root.visible = Boolean(p.hp)
-    if (!p.hp) continue
-    const delta = p.angle - s.angle
-    s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt / 45))
+    if (!p.hp) {
+      if (mine) {
+        aiming = false
+        mineAt = null
+      }
+      continue
+    }
+    // Take the server's heading after joining or respawning, then the mouse leads.
+    if (mine && aiming) {
+      // The ship chases the mouse aim with some weight, and banks into turns.
+      const ease = 1 - Math.exp(-dt / 80),
+        limit = dt * 0.006
+      const step = Math.max(-limit, Math.min(limit, turn(wantYaw - yaw) * ease))
+      yaw = turn(yaw + step)
+      pitch += (wantPitch - pitch) * ease
+      const strafe = down('d', 'arrowright') - down('a', 'arrowleft')
+      bank += (Math.max(-1, Math.min(1, (step / dt) * 450 + strafe * 0.45)) - bank) * ease
+    }
+    if (mine && !aiming) {
+      yaw = p.angle
+      pitch = p.pitch
+      wantYaw = yaw
+      wantPitch = pitch
+      aiming = true
+    }
     const follow = 1 - Math.exp(-dt / 32)
-    s.x += (p.x - s.x) * follow
-    s.y += (p.y - s.y) * follow
-    place(ship.root, s.x, s.y)
-    ship.rotation.y = -s.angle
+    if (mine) Object.assign(s, predict(p, dt))
+    else for (const axis of ['x', 'y', 'z']) s[axis] += (p[axis] - s[axis]) * follow
+    const delta = p.angle - s.angle
+    s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * follow
+    place(ship.root, s.x, s.y, s.z)
+    ship.rotation.set(mine ? bank : 0, -(mine ? yaw : s.angle), mine ? pitch : p.pitch)
+    if (!ship.glow) {
+      ship.add((ship.glow = glowSprite(colors[p.team], 40)))
+      ship.glow.position.x = -30
+    }
+    ship.glow.scale.setScalar((p.cooldown > 2700 ? 85 : 40) + Math.random() * 8)
     const fast = p.cooldown > 2700
     ship.flame.scale.x = fast ? 2.5 : 1
     ship.flame.position.x = fast ? -48 : -32
     ship.shield.visible = p.shield
     ship.pips.forEach((pip, j) => (pip.visible = j < p.hp))
-    const at = new THREE.Vector3(s.x - 720, 38, s.y - 405).project(camera)
-    s.label.style.left = Math.max(7, Math.min(93, (at.x + 1) * 50)) + '%'
-    s.label.style.top = Math.max(4, (1 - at.y) * 50) + '%'
+    if (mine) {
+      const look = forward(wantYaw, wantPitch)
+      const back = forward(wantYaw, wantPitch).multiplyScalar(-150 - (mineAt?.speed || 0) * 3)
+      const above = forward(wantYaw, wantPitch + Math.PI / 2).multiplyScalar(62)
+      camera.position.copy(ship.root.position).add(back).add(above)
+      camera.lookAt(look.multiplyScalar(500).add(ship.root.position))
+      camera.position.x += (Math.random() - 0.5) * shake
+      camera.position.y += (Math.random() - 0.5) * shake
+      camera.fov += ((p.cooldown > 2700 ? 76 : 60) - camera.fov) * (1 - Math.exp(-dt / 120))
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      const nose = forward(yaw, pitch).multiplyScalar(500).add(ship.root.position).project(camera)
+      lead.style.left = (nose.x + 1) * 50 + '%'
+      lead.style.top = (1 - nose.y) * 50 + '%'
+    }
   }
+  camera.updateMatrixWorld()
+  for (const p of state.players) {
+    const s = sprites.get(p.id)
+    if (!s) continue
+    const at = new THREE.Vector3(s.x - W / 2, s.z + 28, s.y - H / 2).project(camera)
+    s.label.style.visibility = at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1 ? '' : 'hidden'
+    s.label.style.left = (at.x + 1) * 50 + '%'
+    s.label.style.top = (1 - at.y) * 50 + '%'
+  }
+  shake *= Math.exp(-dt / 100)
+  lead.hidden = !aiming
+  dust.position.copy(camera.position)
+  dust.rotation.y = t / 40000
+  map.hidden = cross.hidden = !key
+  drawMap()
   renderer.render(scene, camera)
   requestAnimationFrame(draw)
 }
@@ -296,8 +427,25 @@ function update() {
       sprites.set(p.id, { ...p, label, trail: [] })
     }
     const s = sprites.get(p.id)
+    if (p.id === id) {
+      if (p.hp < s.hp) {
+        shake = 14
+        sound(160, 40, 0.3, 'sawtooth')
+        hurt.animate([{ opacity: 1 }, { opacity: 0 }], 450)
+      }
+      if (p.hits > s.hits) {
+        sound(1400, 900, 0.08, 'square')
+        cross.animate([{ scale: 1.8, borderColor: '#ff5c5c' }, { scale: 1 }], 220)
+      }
+      if (p.cooldown > s.cooldown + 1000) sound(90, 500, 0.45, 'sawtooth')
+    }
+    s.hits = p.hits
+    s.cooldown = p.cooldown
+    if (!p.hp && s.hp)
+      for (const c of ['#ffffff', '#ffb347', colors[p.team]])
+        sparks.push({ x: p.x, y: p.y, z: p.z, c, start: performance.now() + Math.random() * 180 })
     if (p.hp < s.hp || p.points > s.points)
-      sparks.push({ x: p.x, y: p.y, c: colors[p.team], start: performance.now() })
+      sparks.push({ x: p.x, y: p.y, z: p.z, c: colors[p.team], start: performance.now() })
     if (!s.hp && p.hp) Object.assign(s, { x: p.x, y: p.y, angle: p.angle, trail: [] })
     s.hp = p.hp
     s.points = p.points
@@ -357,26 +505,24 @@ form.onsubmit = (e) => {
     update()
   }
 }
-const ray = new THREE.Raycaster()
-const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
-function steer(e) {
-  const r = canvas.getBoundingClientRect()
-  const mouse = new THREE.Vector2(
-    ((e.clientX - r.left) / r.width) * 2 - 1,
-    1 - ((e.clientY - r.top) / r.height) * 2,
-  )
-  ray.setFromCamera(mouse, camera)
-  const hit = ray.ray.intersectPlane(ground, new THREE.Vector3())
-  if (hit) target = [hit.x + 720, hit.z + 405]
+function look(e) {
+  wantYaw += e.movementX * 0.0022
+  wantYaw = turn(wantYaw)
+  wantPitch = Math.max(-1.2, Math.min(1.2, wantPitch - e.movementY * 0.0022))
 }
+const locked = () => document.pointerLockElement === canvas
 canvas.onpointerdown = (e) => {
-  canvas.setPointerCapture(e.pointerId)
-  steer(e)
+  if (!key) return
+  audio ??= new AudioContext()
+  if (e.pointerType !== 'mouse') return canvas.setPointerCapture(e.pointerId)
+  // The first click captures the mouse; later clicks shoot.
+  if (!locked()) canvas.requestPointerLock()
+  else if (e.button === 0) trigger = tap = true
 }
 canvas.onpointermove = (e) => {
-  if (e.buttons) steer(e)
+  if (locked() || e.buttons) look(e)
 }
-canvas.onlostpointercapture = () => (target = null)
+window.onpointerup = () => (trigger = false)
 fire.onpointerdown = (e) => {
   fire.setPointerCapture(e.pointerId)
   trigger = tap = true
@@ -388,7 +534,6 @@ boost.onclick = () => {
 }
 window.onblur = () => {
   keys.clear()
-  target = null
   boostRequest = trigger = tap = false
 }
 window.onkeydown = (e) => {
@@ -398,7 +543,6 @@ window.onkeydown = (e) => {
     if (!e.repeat) boostRequest = true
     return
   }
-  if (e.code === 'KeyF' && !e.repeat) tap = true
   if (e.key.startsWith('Arrow')) e.preventDefault()
   keys.add(e.key.toLowerCase())
 }
@@ -408,18 +552,20 @@ let previous = '',
   sent = 0,
   busy = false
 setInterval(async () => {
-  if (!key || busy) return
-  const x = down('d', 'arrowright') - down('a', 'arrowleft'),
-    y = down('s', 'arrowdown') - down('w', 'arrowup')
-  const turn = Number(keys.has('e')) - Number(keys.has('q'))
-  const shooting = tap || trigger || keys.has('f')
-  const input = target
-    ? 'aim=1&x=' + Math.round(target[0]) + '&y=' + Math.round(target[1])
-    : 'x=' + x + '&y=' + y + '&turn=' + turn
-  const path = '/move?' + input + (boostRequest ? '&boost=1' : '') + (shooting ? '&fire=1' : '')
+  if (!key || busy || !aiming) return
+  const path =
+    '/move?forward=' +
+    (down('w', 'arrowup') - down('s', 'arrowdown')) +
+    '&strafe=' +
+    (down('d', 'arrowright') - down('a', 'arrowleft')) +
+    '&yaw=' +
+    yaw.toFixed(3) +
+    '&pitch=' +
+    pitch.toFixed(3) +
+    (boostRequest ? '&boost=1' : '') +
+    (tap || trigger ? '&fire=1' : '')
   boostRequest = tap = false
-  if (path === previous && (!(target || x || y || turn || shooting) || Date.now() - sent < 150))
-    return
+  if (path === previous && Date.now() - sent < 150) return
   busy = true
   try {
     if (source.move) source.move(path)
@@ -432,3 +578,134 @@ setInterval(async () => {
     busy = false
   }
 }, 30)
+
+// Effects: additive glows, laser bolts, space dust and synthesised sounds.
+function glowSprite(color, size) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d'),
+    fill = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  fill.addColorStop(0, '#ffffff')
+  fill.addColorStop(0.3, color)
+  fill.addColorStop(1, 'transparent')
+  g.fillStyle = fill
+  g.fillRect(0, 0, 64, 64)
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(c),
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  )
+  sprite.scale.setScalar(size)
+  return sprite
+}
+const offsets = new Map()
+function bolt(b, i) {
+  if (!shots[i]) {
+    const group = new THREE.Group()
+    const beam = new THREE.CylinderGeometry(1.6, 1.6, 34).rotateZ(-Math.PI / 2)
+    group.tips = []
+    for (const side of [-11, 11]) {
+      const core = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ color: '#ffffff' }))
+      core.position.z = side
+      group.add(core)
+    }
+    group.halo = colors.map((c) => glowSprite(c, 42))
+    group.add(...group.halo)
+    group.rotation.order = 'YZX'
+    scene.add((shots[i] = group))
+  }
+  const m = shots[i]
+  // Start each bolt at the ship as drawn, then blend into the server's real path.
+  if (!offsets.has(b.n)) {
+    const s = sprites.get(b.owner),
+      ticks = 30 - b.life
+    offsets.set(
+      b.n,
+      s
+        ? {
+            x: s.x - (b.x - b.vx * ticks),
+            y: s.y - (b.y - b.vy * ticks),
+            z: s.z - (b.z - b.vz * ticks),
+          }
+        : { x: 0, y: 0, z: 0 },
+    )
+    if (offsets.size > 400) offsets.delete(offsets.keys().next().value)
+  }
+  const o = offsets.get(b.n),
+    k = b.life / 30
+  place(m, b.x + o.x * k, b.y + o.y * k, b.z + o.z * k)
+  m.rotation.set(0, -Math.atan2(b.vy, b.vx), Math.atan2(b.vz, Math.hypot(b.vx, b.vy)))
+  m.halo.forEach((h, team) => (h.visible = team === b.team))
+  m.visible = true
+  if (b.owner === id && b.life >= 26 && performance.now() - (m.heard || 0) > 150) {
+    m.heard = performance.now()
+    sound(880, 180, 0.12, 'sawtooth')
+  }
+}
+function sound(from, to, seconds, type) {
+  if (!audio) return
+  const now = audio.currentTime,
+    tone = audio.createOscillator(),
+    gain = audio.createGain()
+  tone.type = type
+  tone.frequency.setValueAtTime(from, now)
+  tone.frequency.exponentialRampToValueAtTime(to, now + seconds)
+  gain.gain.setValueAtTime(0.06, now)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds)
+  tone.connect(gain).connect(audio.destination)
+  tone.start(now)
+  tone.stop(now + seconds)
+}
+const specks = Array.from({ length: 900 }, () => (Math.random() - 0.5) * 900)
+const dust = new THREE.Points(
+  new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(specks, 3)),
+  new THREE.PointsMaterial({ color: '#9fc4ff', size: 1.5, transparent: true, opacity: 0.6 }),
+)
+scene.add(dust)
+
+// Moves your own ship straight away, then gently corrects it toward the server.
+function predict(server, dt) {
+  const far =
+    mineAt && Math.hypot(server.x - mineAt.x, server.y - mineAt.y, server.z - mineAt.z) > 600
+  if (!mineAt || far)
+    mineAt = { x: server.x, y: server.y, z: server.z, vx: 0, vy: 0, vz: 0, past: [] }
+  const m = mineAt,
+    now = performance.now(),
+    step = Math.min(dt, 50) / (1000 / 30)
+  const f = down('w', 'arrowup') - down('s', 'arrowdown')
+  const side = down('d', 'arrowright') - down('a', 'arrowleft')
+  const flat = Math.cos(pitch),
+    cos = Math.cos(yaw),
+    sin = Math.sin(yaw)
+  const want = {
+    x: f * cos * flat - side * sin,
+    y: f * sin * flat + side * cos,
+    z: f * Math.sin(pitch),
+  }
+  const length = Math.hypot(want.x, want.y, want.z)
+  const scale = length > 0.01 ? (server.cooldown > 2700 ? 64 : 45) / length : 0
+  const blend = 1 - Math.pow(1 - (scale ? 0.12 : 0.045), step)
+  const limits = { x: W, y: H, z: TOP }
+  for (const a of ['x', 'y', 'z']) {
+    m['v' + a] += (want[a] * scale - m['v' + a]) * blend
+    m[a] = Math.max(18, Math.min(limits[a] - 18, m[a] + m['v' + a] * step))
+  }
+  for (const r of obstacles) {
+    const len = Math.hypot(m.x - r.x, m.y - r.y, m.z - r.z)
+    if (len && len < r.r + 16)
+      for (const a of ['x', 'y', 'z']) m[a] = r[a] + ((m[a] - r[a]) / len) * (r.r + 16)
+  }
+  // The server runs slightly behind, so compare it with where we were about 100 ms ago.
+  m.past.push({ t: now, x: m.x, y: m.y, z: m.z })
+  while (m.past.length > 1 && m.past[1].t < now - 100) m.past.shift()
+  const fix = 1 - Math.exp(-dt / 300)
+  for (const a of ['x', 'y', 'z']) {
+    const error = (server[a] - m.past[0][a]) * fix
+    m[a] += error
+    for (const q of m.past) q[a] += error
+  }
+  m.speed = Math.hypot(m.vx, m.vy, m.vz)
+  return { x: m.x, y: m.y, z: m.z }
+}

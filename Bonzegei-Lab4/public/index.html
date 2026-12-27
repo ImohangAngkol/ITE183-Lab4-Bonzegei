@@ -20,6 +20,10 @@
     <div id="arena">
       <canvas width="1728" height="972"></canvas>
       <div id="labels"></div>
+      <canvas id="map" width="288" height="162" hidden></canvas>
+      <div id="cross" hidden></div>
+      <div id="lead" hidden></div>
+      <div id="hurt"></div>
       <div id="event"></div>
       <form>
         <h2>Choose your call sign</h2>
@@ -37,7 +41,7 @@
     <footer>
       <div>
         <div id="hint">Capture +100 · Return +40 · Tag +25</div>
-        WASD / arrows or drag to steer · Q/E turn · F fires forward · Space boosts
+        Click the arena to aim with the mouse · Click to fire · WASD to fly · Space boosts · Esc frees the mouse
       </div>
       <div class="actions" hidden>
         <button id="fire">F · FIRE</button><button id="boost">SPACE · BOOST</button>

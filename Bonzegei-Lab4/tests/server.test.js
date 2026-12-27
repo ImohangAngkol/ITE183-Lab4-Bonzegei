@@ -20,7 +20,7 @@ async function test() {
   assert.notEqual(a.key, b.key)
   const start = await b.next()
   assert.equal(start.players.length, 2)
-  await fetch(base + '/move?x=1&y=0', { method: 'POST', headers: { 'x-player': a.key } })
+  await fetch(base + '/move?forward=1', { method: 'POST', headers: { 'x-player': a.key } })
   let frame
   do {
     frame = await b.next()
