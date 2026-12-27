@@ -1,5 +1,5 @@
 // Checks two clients against a running server.
-const assert = require('node:assert/strict')
+import assert from 'node:assert/strict'
 const base = 'http://127.0.0.1:8183'
 async function join(name) {
   const res = await fetch(base + '/join?name=' + name)

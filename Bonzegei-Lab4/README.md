@@ -59,11 +59,26 @@ Switching channels leaves the previous channel. Select **Enable mic** again to j
 ## Project layout
 
 ```text
-public/   browser files (page, styles, rendering, voice)
-server/   game rules and servers
-tests/    rule and server checks
-docs/     screenshot
-*.cmd     Windows launchers
+public/
+  index.html
+  css/       base, in-game HUD, full screens
+  js/
+    main.js  browser entry point
+    shared/  constants used by both browser and server
+    net/     match connection and control sending
+    render/  3D scene, ships, effects
+    ui/      HUD, scoreboard, minimap, menu
+    voice/   WebRTC voice chat
+  assets/    skybox
+  vendor/    Three.js
+server/
+  server.js         LAN server
+  online-server.js  online server (host-online.js starts it)
+  guest.js          voice proxy for LAN guests
+  game/             rules, movement, arena layout
+tests/       rule and server checks
+docs/        screenshot
+*.cmd        Windows launchers
 ```
 
 ## Controls
@@ -90,10 +105,10 @@ The leaderboard ranks pilots by points. Only captures decide the winning team. B
 
 ## How the multiplayer loop works
 
-1. [game.js](public/game.js) reads keyboard and pointer input and sends controls to `POST /move`.
-2. [match.js](server/match.js) updates movement, collisions, shots, flags and scores on the host at 30 ticks per second.
+1. [input.js](public/js/input.js) reads keyboard and pointer input and [control-sender.js](public/js/net/control-sender.js) sends controls to `POST /move`.
+2. [match.js](server/game/match.js) updates movement, collisions, shots, flags and scores on the host at 30 ticks per second.
 3. [server.js](server/server.js) broadcasts the same match state to every connected browser through Server-Sent Events on `GET /join`.
-4. Each browser smooths ship movement between updates and renders the 3D arena with Three.js (on WebGL) using `requestAnimationFrame`. [index.html](public/index.html) displays the team scores, pilot rankings and controls.
+4. Each browser smooths ship movement between updates and renders the 3D arena with Three.js (on WebGL) using `requestAnimationFrame`. [The HUD](public/js/ui/hud.js) displays the team scores, pilot rankings and controls.
 
 ## Verify the game
 

@@ -1,0 +1,152 @@
+// A single pilot: spawning, control input and movement.
+import {
+  BOOST_THRESHOLD,
+  DRAG_BLEND,
+  ROCK_PADDING,
+  THRUST_BLEND,
+  WALL_MARGIN,
+  WORLD_CEILING,
+  WORLD_DEPTH,
+  WORLD_WIDTH,
+} from '../../public/js/shared/constants.js'
+import { rocks } from './arena.js'
+import { clamp, distance } from './math.js'
+
+const SPAWN_OFFSETS = [0, -200, 200, -400] // by team slot
+const SPAWN_SHIELD_MS = 1500
+const ROLL_COOLDOWN_MS = 1200
+const BOOST_COOLDOWN_MS = 3000
+const INPUT_TIMEOUT_MS = 500
+const CRUISE_SPEED = 15
+const BOOST_SPEED = 24
+
+export const freshStats = () => ({ points: 0, kills: 0, captures: 0, returns: 0, hits: 0 })
+
+const idleControls = () => ({
+  forward: 0,
+  strafe: 0,
+  pitch: 0,
+  fire: false,
+  pending: false,
+  until: 0,
+})
+
+const clampToArena = (position) => ({
+  x: clamp(position.x, WALL_MARGIN, WORLD_WIDTH - WALL_MARGIN),
+  y: clamp(position.y, WALL_MARGIN, WORLD_DEPTH - WALL_MARGIN),
+  z: clamp(position.z, WALL_MARGIN, WORLD_CEILING - WALL_MARGIN),
+})
+
+export function spawn(pilot, now) {
+  Object.assign(pilot, idleControls(), {
+    x: pilot.team ? WORLD_WIDTH - 650 : 650,
+    y: WORLD_DEPTH / 2 + SPAWN_OFFSETS[pilot.slot],
+    z: WORLD_CEILING / 2,
+    vx: 0,
+    vz: 0,
+    clientAt: 0,
+    vy: 0,
+    angle: pilot.team ? Math.PI : 0,
+    hp: 3,
+    dead: 0,
+    shield: now + SPAWN_SHIELD_MS,
+    ready: 0,
+    shot: 0,
+  })
+}
+
+/** Applies one control message (URLSearchParams) from the pilot's browser. */
+export function applyInput(pilot, query, now) {
+  pilot.forward = clamp(query.get('forward'), -1, 1)
+  pilot.strafe = clamp(query.get('strafe'), -1, 1)
+  if (query.has('yaw')) pilot.angle = clamp(query.get('yaw'), -7, 7)
+  if (query.has('pitch')) pilot.pitch = clamp(query.get('pitch'), -3.2, 3.2)
+
+  const roll = Math.sign(Number(query.get('roll')) || 0)
+  if (roll && now >= (pilot.rollReady || 0)) {
+    pilot.rollReady = now + ROLL_COOLDOWN_MS
+    pilot.rolls = (pilot.rolls || 0) + 1
+    pilot.rollDir = roll
+    pilot.vx -= Math.sin(pilot.angle) * roll * 60
+    pilot.vy += Math.cos(pilot.angle) * roll * 60
+  }
+
+  if (query.has('x')) acceptClientPosition(pilot, query, now)
+
+  pilot.fire = query.has('fire')
+  if (pilot.fire && now >= pilot.shot) pilot.pending = true
+  pilot.until = now + INPUT_TIMEOUT_MS
+  if (query.has('boost') && now >= pilot.ready && (pilot.forward || pilot.strafe)) {
+    pilot.ready = now + BOOST_COOLDOWN_MS
+  }
+}
+
+// The pilot's own browser leads its movement. Jumps faster than a ship can fly are ignored.
+function acceptClientPosition(pilot, query, now) {
+  const target = clampToArena({ x: query.get('x'), y: query.get('y'), z: query.get('z') })
+  const reach = 500 + 2500 * Math.min(1, (now - (pilot.clientAt || now)) / 1000)
+  if (distance(pilot, target) <= reach) {
+    Object.assign(pilot, target)
+    pilot.clientAt = now
+  }
+}
+
+/** Unit vector components for the pilot's current aim. */
+export const heading = (pilot) => ({
+  flat: Math.cos(pilot.pitch),
+  up: Math.sin(pilot.pitch),
+  cos: Math.cos(pilot.angle),
+  sin: Math.sin(pilot.angle),
+})
+
+/** Advances one tick of movement, including arena and obstacle collisions. */
+export function movePilot(pilot, now) {
+  applyThrust(pilot, now)
+  Object.assign(pilot, clampToArena(pilot))
+  collideWithRocks(pilot)
+}
+
+function applyThrust(pilot, now) {
+  // While the browser is supplying positions, the server does not move the ship itself.
+  if (pilot.clientAt && now - pilot.clientAt < INPUT_TIMEOUT_MS) {
+    pilot.vx = pilot.vy = pilot.vz = 0
+    return
+  }
+  const active = now < pilot.until
+  const { flat, up, cos, sin } = heading(pilot)
+  const forward = active ? pilot.forward : 0
+  const strafe = active ? pilot.strafe : 0
+  const want = {
+    x: forward * cos * flat - strafe * sin,
+    y: forward * sin * flat + strafe * cos,
+    z: forward * up,
+  }
+  const length = Math.hypot(want.x, want.y, want.z)
+  const speed = pilot.ready - now > BOOST_THRESHOLD ? BOOST_SPEED : CRUISE_SPEED
+  const scale = length > 0.01 ? speed / length : 0
+  const blend = scale ? THRUST_BLEND : DRAG_BLEND
+  for (const axis of ['x', 'y', 'z']) {
+    const velocity = 'v' + axis
+    pilot[velocity] += (want[axis] * scale - pilot[velocity]) * blend
+    if (Math.abs(pilot[velocity]) < 0.02) pilot[velocity] = 0
+    pilot[axis] += pilot[velocity]
+  }
+}
+
+function collideWithRocks(pilot) {
+  for (const rock of rocks) {
+    const length = distance(pilot, rock)
+    const limit = rock.r + ROCK_PADDING
+    if (length >= limit || !length) continue
+    const normal = {
+      x: (pilot.x - rock.x) / length,
+      y: (pilot.y - rock.y) / length,
+      z: (pilot.z - rock.z) / length,
+    }
+    const inward = Math.min(0, pilot.vx * normal.x + pilot.vy * normal.y + pilot.vz * normal.z)
+    for (const axis of ['x', 'y', 'z']) {
+      pilot[axis] = rock[axis] + normal[axis] * limit
+      pilot['v' + axis] -= inward * normal[axis]
+    }
+  }
+}

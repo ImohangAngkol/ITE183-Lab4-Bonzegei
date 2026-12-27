@@ -1,6 +1,10 @@
 {
   "name": "bonzegei",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server/server.js",
     "host": "node server/host-online.js",

@@ -1,0 +1,76 @@
+/* Theme, resets, shared surfaces and animations. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&display=swap');
+
+:root {
+  --ink: #e8f1ff;
+  --dim: #8fa3c8;
+  --glass: rgb(8 10 18 / 0.55);
+  --line: rgb(255 255 255 / 0.12);
+  --cyan: #53f4e1;
+  --rose: #ff7697;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #050915;
+  color: var(--ink);
+  font:
+    15px Barlow,
+    system-ui,
+    sans-serif;
+}
+input,
+button {
+  font: inherit;
+  color: var(--ink);
+}
+button {
+  cursor: pointer;
+}
+
+/* Quiet panels: only where text needs a backing */
+table,
+#mic,
+#speakers div,
+#map {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  border-radius: 4px;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    filter: blur(8px);
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

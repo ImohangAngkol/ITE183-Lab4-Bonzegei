@@ -1,37 +1,34 @@
-// Starts share.js and opens a Cloudflare tunnel with an invite link.
-const { spawn } = require('node:child_process')
-const path = require('node:path')
-const fs = require('node:fs')
-const local = path.join(process.env.LOCALAPPDATA || '.', 'Bonzegei', 'cloudflared.exe')
-const exe = fs.existsSync(local) ? local : 'cloudflared'
-let game,
-  tunnel,
-  closing = false
+// Starts the online server and opens a Cloudflare tunnel with an invite link.
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
+const localExe = join(process.env.LOCALAPPDATA || '.', 'Bonzegei', 'cloudflared.exe')
+const cloudflared = existsSync(localExe) ? localExe : 'cloudflared'
+
+let game
+let tunnel
+let closing = false
+
 function close() {
   if (closing) return
   closing = true
   tunnel?.kill()
   game?.kill()
 }
-process.on('SIGINT', close)
-process.on('SIGTERM', close)
+
+// If either process stops, stop the other.
 function watch(child) {
-  child.on('error', (err) => {
-    console.error(err.message)
+  child.on('error', (error) => {
+    console.error(error.message)
     close()
   })
   child.on('exit', close)
 }
-game = spawn(process.execPath, ['share.js'], {
-  cwd: __dirname,
-  stdio: ['ignore', 'pipe', 'inherit'],
-})
-watch(game)
-game.stdout.once('data', (data) => {
-  const code = data.toString().trim().split('#')[1]
-  if (!code) return close()
+
+function openTunnel(inviteCode) {
   console.log('Creating your temporary HTTPS invite...')
-  tunnel = spawn(exe, [
+  tunnel = spawn(cloudflared, [
     'tunnel',
     '--no-autoupdate',
     '--edge-ip-version',
@@ -42,22 +39,33 @@ game.stdout.once('data', (data) => {
     'http://127.0.0.1:8190',
   ])
   watch(tunnel)
-  let url,
-    shown = false
+
+  let url
+  let shown = false
   tunnel.stderr.on('data', (data) => {
     const line = data.toString()
-    const found = line.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)
-    if (found) url = found[0]
+    url = line.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0] ?? url
     if (!shown && url && line.includes('Registered tunnel connection')) {
       shown = true
       console.log(
-        'Copy the full link for all players, including yourself:\n\n' +
-          url +
-          '#' +
-          code +
-          '\n\nKeep this window open. Press Ctrl+C to stop sharing.',
+        `Copy the full link for all players, including yourself:\n\n${url}#${inviteCode}\n\n` +
+          'Keep this window open. Press Ctrl+C to stop sharing.',
       )
     }
     if (!shown && /ERR |failed to request/i.test(line)) console.error(line)
   })
+}
+
+process.on('SIGINT', close)
+process.on('SIGTERM', close)
+
+game = spawn(process.execPath, ['online-server.js'], {
+  cwd: import.meta.dirname,
+  stdio: ['ignore', 'pipe', 'inherit'],
+})
+watch(game)
+game.stdout.once('data', (data) => {
+  const inviteCode = data.toString().trim().split('#')[1]
+  if (!inviteCode) return close()
+  openTunnel(inviteCode)
 })

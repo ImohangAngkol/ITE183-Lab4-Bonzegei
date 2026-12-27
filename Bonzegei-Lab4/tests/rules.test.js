@@ -1,6 +1,8 @@
 // Checks the game rules. No server needed.
-const assert = require('node:assert/strict')
-const { Match, bases, rocks } = require('../server/match')
+import assert from 'node:assert/strict'
+import { BASES as bases } from '../public/js/shared/constants.js'
+import { rocks } from '../server/game/arena.js'
+import { Match } from '../server/game/match.js'
 const game = new Match()
 const a = game.add('Cyan', 0),
   b = game.add('Rose', 0)

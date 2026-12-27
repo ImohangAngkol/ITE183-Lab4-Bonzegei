@@ -1,0 +1,159 @@
+/* Full screens and dialogs: call sign, leaderboard and settings. */
+
+/* Call sign screen: a left column that lets the nebula show */
+form {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 clamp(28px, 7vw, 96px);
+  background: linear-gradient(90deg, rgb(4 6 12 / 0.92) 40%, transparent);
+  animation: slide 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+h1 {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(38px, 5vw, 60px);
+  letter-spacing: 0.32em;
+}
+h2 {
+  margin: 0 0 22px;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--dim);
+}
+form input {
+  width: 320px;
+  max-width: 100%;
+  padding: 12px 0;
+  font-size: 20px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  outline: 0;
+  transition: border-color 0.3s;
+}
+form input:focus {
+  border-color: #fff;
+}
+form button {
+  width: 320px;
+  max-width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 3px;
+  background: #fff;
+  color: #05070d;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background 0.2s,
+    padding 0.3s;
+}
+form button:hover,
+form button:focus-visible {
+  background: #cfe0ff;
+  padding-left: 30px;
+}
+
+/* Leaderboard */
+table {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 3;
+  width: min(620px, 94vw);
+  border-collapse: collapse;
+  text-align: right;
+  animation: arrive 0.3s;
+}
+caption {
+  padding: 12px;
+  font:
+    300 22px Barlow,
+    sans-serif;
+  letter-spacing: 0.06em;
+  background: var(--glass);
+}
+th,
+td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+tr.you {
+  background: rgb(150 190 255 / 0.14);
+}
+
+/* Settings: full-height side panel */
+#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: rgb(3 5 10 / 0.35);
+  animation: fade 0.25s;
+}
+#menu section {
+  height: 100%;
+  width: min(440px, 92vw);
+  padding: 0 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  background: rgb(7 9 16 / 0.86);
+  backdrop-filter: blur(24px);
+  animation: slide 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#menu h2 {
+  color: var(--ink);
+  margin: 0;
+  font-size: 36px;
+  font-weight: 300;
+}
+#menu fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+#menu legend {
+  padding-bottom: 10px;
+  color: var(--dim);
+}
+#menu label {
+  display: block;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  color: var(--dim);
+  transition:
+    color 0.2s,
+    padding 0.3s;
+}
+#menu label:hover {
+  padding-left: 12px;
+  color: var(--ink);
+}
+#menu label:has(:checked) {
+  color: var(--ink);
+  border-color: #fff;
+}
+#menu input {
+  accent-color: #fff;
+  margin-right: 12px;
+}
+#menu small {
+  color: var(--dim);
+}
